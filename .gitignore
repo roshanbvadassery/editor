@@ -1,0 +1,11 @@
+node_modules/
+dist/
+assets/
+.demo-scratch/
+*.log
+*.tgz
+.DS_Store
+.agent/
+GEMINI_INFLIGHT.md
+*.db*
+*task.md
