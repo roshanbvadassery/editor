@@ -90,6 +90,18 @@ function repack(tgz, file) {
   for (const field of ['dependencies', 'optionalDependencies']) {
     for (const dep of Object.keys(pkg[field] || {})) if (files[dep]) pkg[field][dep] = urlOf(dep)
   }
+  // A plugin that exports its TypeScript source (docs) is consumed by Node too (the Studio MCP):
+  // point each such entry at the built file beside it in dist/, as Pascal's own packages do.
+  for (const [entry, target] of Object.entries(pkg.exports || {})) {
+    const m = typeof target === 'string' && /^\.\/src\/(.+)\.tsx?$/.exec(target)
+    if (!m || !fs.existsSync(path.join(dir, 'package', 'dist', `${m[1]}.js`))) continue
+    const types = `./dist/${m[1]}.d.ts`
+    pkg.exports[entry] = {
+      ...(fs.existsSync(path.join(dir, 'package', types)) ? { types } : {}),
+      import: `./dist/${m[1]}.js`,
+      default: `./dist/${m[1]}.js`,
+    }
+  }
   // nothing runs on install, and nothing is published from the unpacked copy
   delete pkg.scripts
   pkg.zopu = { release: tag, from: pkg.name.startsWith('@pascal-app/lingo') ? 'roshanbvadassery/lingo' : REPO }
