@@ -107,9 +107,9 @@ describe('Automated 3-Tier Exterior Dimension Chains', () => {
 
     const dimTexts = prims.filter((p) => p.kind === 'text').map((p) => p.text)
     expect(dimTexts.length).toBeGreaterThanOrEqual(8)
-    // Overall width 12m = 39'-4 1/2", depth 8m = 26'-3"
-    expect(dimTexts.some((t) => t.startsWith(`39'-4`))).toBe(true)
-    expect(dimTexts.some((t) => t.startsWith(`26'-3`))).toBe(true)
+    // Overall to the outer faces (0.2 m walls): width 12.2m = 40'-0 1/4", depth 8.2m = 26'-10 3/4"
+    expect(dimTexts.some((t) => t.startsWith(`40'-0`))).toBe(true)
+    expect(dimTexts.some((t) => t.startsWith(`26'-10`))).toBe(true)
 
     for (const pr of prims) {
       if (pr.kind === 'line') {

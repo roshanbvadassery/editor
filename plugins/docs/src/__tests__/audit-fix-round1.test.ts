@@ -106,8 +106,9 @@ describe('/audit-fix Round 1 Regression Suite (BUG-01..20, OPT-01..09, CON-01..0
       tx,
       unitSystem: 'metric',
     })
-    // All horizontal dimension lines above/below building must close cleanly to far corner x = +5m
-    const farCornerX = tx.toSheetX(lvl.footprint.bounds!.maxX)
+    // All horizontal dimension lines above/below building must close cleanly to the far corner's
+    // outer face: x = +5m plus half the 0.2m east wall
+    const farCornerX = tx.toSheetX(lvl.footprint.bounds!.maxX + 0.1)
     const horizDimLines = prims.filter(
       (p) => p.kind === 'line' && Math.abs(p.y1 - p.y2) < 1e-4 && Math.abs(p.x2 - p.x1) > 100,
     )

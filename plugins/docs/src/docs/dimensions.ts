@@ -227,16 +227,41 @@ export function emitFloorplanDimensionChains(params: {
   const minWorldGapM = Math.max(0.35, 9.5 / Math.max(1, tx.mmPerM))
   const edgeTolM = 0.65
 
-  // Collect exterior bay stops & opening centerlines for North (minZ), South (maxZ), West (minX), East (maxX)
-  const northBays: number[] = [bounds.minX, bounds.maxX]
-  const southBays: number[] = [bounds.minX, bounds.maxX]
-  const westBays: number[] = [bounds.minZ, bounds.maxZ]
-  const eastBays: number[] = [bounds.minZ, bounds.maxZ]
+  // `bounds` runs along the perimeter walls' centre lines (that is where walls are found below), but
+  // the chains end at the outer faces, as drawings are dimensioned: each side moves out by half its
+  // thickest perimeter wall. Interior bay stops stay on wall centre lines.
+  const half = { minX: 0, maxX: 0, minZ: 0, maxZ: 0 }
+  for (const w of walls) {
+    const dx = Math.abs(w.end[0] - w.start[0])
+    const dz = Math.abs(w.end[1] - w.start[1])
+    const t = Number.isFinite(w.thicknessM) && w.thicknessM > 0 ? w.thicknessM / 2 : 0
+    if (dx > 0.1 && dz <= Math.max(0.15, dx * 0.05)) {
+      const zAvg = (w.start[1] + w.end[1]) / 2
+      if (Math.abs(zAvg - bounds.minZ) <= edgeTolM) half.minZ = Math.max(half.minZ, t)
+      if (Math.abs(zAvg - bounds.maxZ) <= edgeTolM) half.maxZ = Math.max(half.maxZ, t)
+    } else if (dz > 0.1 && dx <= Math.max(0.15, dz * 0.05)) {
+      const xAvg = (w.start[0] + w.end[0]) / 2
+      if (Math.abs(xAvg - bounds.minX) <= edgeTolM) half.minX = Math.max(half.minX, t)
+      if (Math.abs(xAvg - bounds.maxX) <= edgeTolM) half.maxX = Math.max(half.maxX, t)
+    }
+  }
+  const face = {
+    minX: bounds.minX - half.minX,
+    maxX: bounds.maxX + half.maxX,
+    minZ: bounds.minZ - half.minZ,
+    maxZ: bounds.maxZ + half.maxZ,
+  }
 
-  const northOps: number[] = [bounds.minX, bounds.maxX]
-  const southOps: number[] = [bounds.minX, bounds.maxX]
-  const westOps: number[] = [bounds.minZ, bounds.maxZ]
-  const eastOps: number[] = [bounds.minZ, bounds.maxZ]
+  // Collect exterior bay stops & opening centerlines for North (minZ), South (maxZ), West (minX), East (maxX)
+  const northBays: number[] = [face.minX, face.maxX]
+  const southBays: number[] = [face.minX, face.maxX]
+  const westBays: number[] = [face.minZ, face.maxZ]
+  const eastBays: number[] = [face.minZ, face.maxZ]
+
+  const northOps: number[] = [face.minX, face.maxX]
+  const southOps: number[] = [face.minX, face.maxX]
+  const westOps: number[] = [face.minZ, face.maxZ]
+  const eastOps: number[] = [face.minZ, face.maxZ]
 
   for (const w of walls) {
     const dx = Math.abs(w.end[0] - w.start[0])
@@ -296,10 +321,10 @@ export function emitFloorplanDimensionChains(params: {
   const eOpsClean = dedupeSorted(eastOps, minWorldGapM)
   const eBaysClean = dedupeSorted(eastBays, minWorldGapM)
 
-  const topY = tx.toSheetY(bounds.minZ)
-  const botY = tx.toSheetY(bounds.maxZ)
-  const leftX = tx.toSheetX(bounds.minX)
-  const rightX = tx.toSheetX(bounds.maxX)
+  const topY = tx.toSheetY(face.minZ)
+  const botY = tx.toSheetY(face.maxZ)
+  const leftX = tx.toSheetX(face.minX)
+  const rightX = tx.toSheetX(face.maxX)
 
   // North side (top)
   let nTier = 0
@@ -307,7 +332,7 @@ export function emitFloorplanDimensionChains(params: {
     emitHorizontalChain({
       primitives,
       stopsX: nOpsClean,
-      anchorWorldZ: bounds.minZ,
+      anchorWorldZ: face.minZ,
       dimSheetY: topY - baseOffsetMm - nTier * tierStepMm,
       direction: -1,
       tx,
@@ -320,7 +345,7 @@ export function emitFloorplanDimensionChains(params: {
     emitHorizontalChain({
       primitives,
       stopsX: nBaysClean,
-      anchorWorldZ: bounds.minZ,
+      anchorWorldZ: face.minZ,
       dimSheetY: topY - baseOffsetMm - nTier * tierStepMm,
       direction: -1,
       tx,
@@ -331,8 +356,8 @@ export function emitFloorplanDimensionChains(params: {
   }
   emitHorizontalChain({
     primitives,
-    stopsX: [bounds.minX, bounds.maxX],
-    anchorWorldZ: bounds.minZ,
+    stopsX: [face.minX, face.maxX],
+    anchorWorldZ: face.minZ,
     dimSheetY: topY - baseOffsetMm - nTier * tierStepMm,
     direction: -1,
     tx,
@@ -346,7 +371,7 @@ export function emitFloorplanDimensionChains(params: {
     emitHorizontalChain({
       primitives,
       stopsX: sOpsClean,
-      anchorWorldZ: bounds.maxZ,
+      anchorWorldZ: face.maxZ,
       dimSheetY: botY + baseOffsetMm + sTier * tierStepMm,
       direction: 1,
       tx,
@@ -359,7 +384,7 @@ export function emitFloorplanDimensionChains(params: {
     emitHorizontalChain({
       primitives,
       stopsX: sBaysClean,
-      anchorWorldZ: bounds.maxZ,
+      anchorWorldZ: face.maxZ,
       dimSheetY: botY + baseOffsetMm + sTier * tierStepMm,
       direction: 1,
       tx,
@@ -370,8 +395,8 @@ export function emitFloorplanDimensionChains(params: {
   }
   emitHorizontalChain({
     primitives,
-    stopsX: [bounds.minX, bounds.maxX],
-    anchorWorldZ: bounds.maxZ,
+    stopsX: [face.minX, face.maxX],
+    anchorWorldZ: face.maxZ,
     dimSheetY: botY + baseOffsetMm + sTier * tierStepMm,
     direction: 1,
     tx,
@@ -385,7 +410,7 @@ export function emitFloorplanDimensionChains(params: {
     emitVerticalChain({
       primitives,
       stopsZ: wOpsClean,
-      anchorWorldX: bounds.minX,
+      anchorWorldX: face.minX,
       dimSheetX: leftX - baseOffsetMm - wTier * tierStepMm,
       direction: -1,
       tx,
@@ -398,7 +423,7 @@ export function emitFloorplanDimensionChains(params: {
     emitVerticalChain({
       primitives,
       stopsZ: wBaysClean,
-      anchorWorldX: bounds.minX,
+      anchorWorldX: face.minX,
       dimSheetX: leftX - baseOffsetMm - wTier * tierStepMm,
       direction: -1,
       tx,
@@ -409,8 +434,8 @@ export function emitFloorplanDimensionChains(params: {
   }
   emitVerticalChain({
     primitives,
-    stopsZ: [bounds.minZ, bounds.maxZ],
-    anchorWorldX: bounds.minX,
+    stopsZ: [face.minZ, face.maxZ],
+    anchorWorldX: face.minX,
     dimSheetX: leftX - baseOffsetMm - wTier * tierStepMm,
     direction: -1,
     tx,
@@ -424,7 +449,7 @@ export function emitFloorplanDimensionChains(params: {
     emitVerticalChain({
       primitives,
       stopsZ: eOpsClean,
-      anchorWorldX: bounds.maxX,
+      anchorWorldX: face.maxX,
       dimSheetX: rightX + baseOffsetMm + eTier * tierStepMm,
       direction: 1,
       tx,
@@ -437,7 +462,7 @@ export function emitFloorplanDimensionChains(params: {
     emitVerticalChain({
       primitives,
       stopsZ: eBaysClean,
-      anchorWorldX: bounds.maxX,
+      anchorWorldX: face.maxX,
       dimSheetX: rightX + baseOffsetMm + eTier * tierStepMm,
       direction: 1,
       tx,
@@ -448,8 +473,8 @@ export function emitFloorplanDimensionChains(params: {
   }
   emitVerticalChain({
     primitives,
-    stopsZ: [bounds.minZ, bounds.maxZ],
-    anchorWorldX: bounds.maxX,
+    stopsZ: [face.minZ, face.maxZ],
+    anchorWorldX: face.maxX,
     dimSheetX: rightX + baseOffsetMm + eTier * tierStepMm,
     direction: 1,
     tx,
