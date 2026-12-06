@@ -14,6 +14,7 @@ import {
   CabinetModuleNode,
   CabinetNode,
   FenceNode,
+  ItemNode,
   LevelNode,
   MeasurementNode,
   nodeKindOf,
@@ -43,6 +44,8 @@ type MeasurePayload = {
 /** Fields a kind needs beyond its schema defaults (mirrors core's node fixtures). */
 const REQUIRED_FIELDS: Record<string, Record<string, unknown>> = {
   'procedural-item': { recipe: shelfRecipe },
+  element: { bimClass: 'column', containedIn: null },
+  'element-type': { bimClass: 'column', shapeSource: { kind: 'none' } },
   beam: { start: [0, 0], end: [4, 0] },
   ceiling: {
     polygon: [
@@ -66,6 +69,12 @@ const REQUIRED_FIELDS: Record<string, Record<string, unknown>> = {
     ],
   },
   guide: { url: 'asset://guide.png' },
+  hedge: {
+    path: [
+      [0, 0],
+      [4, 0],
+    ],
+  },
   item: {
     asset: {
       id: 'asset-1',
@@ -74,6 +83,14 @@ const REQUIRED_FIELDS: Record<string, Record<string, unknown>> = {
       thumbnail: 'asset://chair.png',
       src: 'asset://chair.glb',
     },
+  },
+  lawn: {
+    outline: [
+      [0, 0],
+      [4, 0],
+      [4, 4],
+      [0, 4],
+    ],
   },
   lineset: {
     path: [
@@ -100,6 +117,15 @@ const REQUIRED_FIELDS: Record<string, Record<string, unknown>> = {
     path: [
       [0, 0, 0],
       [1, 0, 0],
+    ],
+  },
+  planting: { area: 4 },
+  rock: {
+    polygon: [
+      [0, 0],
+      [2, 0],
+      [2, 2],
+      [0, 2],
     ],
   },
   separator: { start: [20, 0], end: [22, 0] },
@@ -241,6 +267,30 @@ describe('measure in world space', () => {
       { op: 'create', node: window, parentId: wall.id as AnyNodeId },
     ])
     expectPoint(await pointOf(window.id), [0, 1.2, 2])
+  })
+
+  test('a wall-side item is measured on the face it hangs from', async () => {
+    seedRef()
+    const wall = WallNode.parse({ start: [10, 0], end: [16, 0], thickness: 0.3 })
+    const asset = {
+      id: 'wall-shelf',
+      name: 'Wall shelf',
+      category: 'decor',
+      thumbnail: '',
+      src: '/wall-shelf.glb',
+      dimensions: [0.6, 0.3, 0.2] as Vec3,
+      attachTo: 'wall-side' as const,
+    }
+    const front = ItemNode.parse({ asset, side: 'front', position: [2, 1.5, 0] })
+    const back = ItemNode.parse({ asset, side: 'back', position: [4, 1.5, 0] })
+    bridge.applyPatch([
+      { op: 'create', node: wall, parentId: level.id as AnyNodeId },
+      { op: 'create', node: front, parentId: wall.id as AnyNodeId },
+      { op: 'create', node: back, parentId: wall.id as AnyNodeId },
+    ])
+    expectPoint(await pointOf(front.id), [12, 1.5, 0.15])
+    expectPoint(await pointOf(back.id), [14, 1.5, -0.15])
+    expect(await approximateOf(front.id)).toBeUndefined()
   })
 
   test('upper levels add their stacked base and the building transform', async () => {
@@ -506,6 +556,8 @@ describe('measure in world space', () => {
 
   test('every kind resolves on its real host, with renderer-derived poses flagged', async () => {
     const ref = seedRef()
+    const site = Object.values(bridge.getNodes()).find((node) => node.type === 'site')
+    if (!site) throw new Error('The default scene has no Site for its lawn.')
     const deck = SlabNode.parse({
       elevation: 1,
       polygon: [
@@ -520,8 +572,9 @@ describe('measure in world space', () => {
     const roof = RoofNode.parse({ position: [0, 3, 10], children: [segment.id] })
     const cabinet = CabinetNode.parse({ position: [5, 0, 5] })
     const stair = StairNode.parse({ position: [-5, 0, -5] })
-    const hosts: Record<string, AnyNode> = { wall, 'roof-segment': segment, cabinet, stair }
+    const hosts: Record<string, AnyNode> = { site, wall, 'roof-segment': segment, cabinet, stair }
     const hostOf: Record<string, string> = {
+      lawn: 'site',
       door: 'wall',
       window: 'wall',
       'cabinet-module': 'cabinet',
@@ -541,7 +594,12 @@ describe('measure in world space', () => {
     for (const node of minimalNodes()) {
       if (covered.has(node.type) || hosts[node.type]) continue
       covered.add(node.type)
+      if (node.type === 'element-type') {
+        patches.push({ op: 'create', node })
+        continue
+      }
       const host = hosts[hostOf[node.type] ?? ''] ?? level
+      if (node.type === 'element' && level.type === 'level') node.containedIn = level.id
       const data = node as Record<string, unknown>
       if (host.type === 'wall') data.wallId = host.id
       if (host.type === 'roof-segment') data.roofSegmentId = host.id
@@ -582,6 +640,7 @@ describe('measure in world space', () => {
       'gutter',
       'hvac-equipment',
       'ridge-vent',
+      'robot',
       'skylight',
       'solar-panel',
       'spawn',

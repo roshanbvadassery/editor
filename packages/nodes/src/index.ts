@@ -82,6 +82,7 @@ export { fenceGateDefinition, fenceOpeningDefinition } from './fence-feature/def
 export { floorOpeningDefinition } from './floor-opening/definition'
 export { guideDefinition } from './guide'
 export { gutterDefinition } from './gutter'
+export { hedgeDefinition } from './hedge'
 export { hvacEquipmentDefinition } from './hvac-equipment'
 export { importedMeshDefinition } from './imported-mesh'
 export { getPendingItemModelLoadCount, itemDefinition } from './item'
@@ -89,6 +90,7 @@ export {
   registerWallObjectSceneCheck,
   wallObjectRenderedObservations,
 } from './item/wall-object-observations'
+export { lawnDefinition } from './lawn'
 export { leanToExtensionDefinition } from './lean-to-extension'
 export { levelDefinition } from './level'
 export { linesetDefinition } from './lineset'
@@ -97,7 +99,40 @@ export { measurementDefinition } from './measurement'
 export { pipeFittingDefinition } from './pipe-fitting'
 export { pipeSegmentDefinition } from './pipe-segment'
 export { pipeTrapDefinition } from './pipe-trap'
+export { plantingDefinition } from './planting'
 export { ridgeVentDefinition } from './ridge-vent'
+export {
+  configureRobotDescriptions,
+  configureRobotExtents,
+  parseUrdf,
+  posableRobotJoints,
+  ROBOT_LOAD_DEADLINE_MS,
+  type RobotDescription,
+  type RobotDescriptionLocation,
+  type RobotDescriptionResolver,
+  type RobotGeometry,
+  type RobotJoint,
+  type RobotJointType,
+  type RobotLoadStatus,
+  type RobotShape,
+  type RobotStatedExtent,
+  type RobotToPlace,
+  type RobotVisual,
+  resolveRobotDescription,
+  resolveRobotMeshUrl,
+  robotDefinition,
+  robotExtent,
+  robotJointValues,
+  robotLinkFrames,
+  robotLoadStatus,
+  robotNodeExtent,
+  robotPlacement,
+  setRobotHostInspector,
+  setRobotToPlace,
+  subscribeRobotLoadStatus,
+  useRobotDescription,
+} from './robot'
+export { rockDefinition } from './rock'
 export { type RoofFootprintSourceChoice, roofDefinition, useRoofFootprintSource } from './roof'
 export { glazedRoofGeometryAdapter } from './roof/glazed-geometry'
 export { createGlazedRoofMaterials } from './roof/glazed-materials'
@@ -124,8 +159,11 @@ export { buildFloorplanStairEntry } from './stair/plan-entry'
 export { buildPostAndRailGuard } from './stair/post-and-rail-guard'
 export { stairSegmentDefinition } from './stair-segment'
 export { structuralGridDefinition } from './structural-grid'
+export { buildTreeFarGeometry, buildTreeGeometry, treeDefinition } from './tree'
 export { turbineVentDefinition } from './turbine-vent'
 export { unitDefinition } from './unit'
 export { wallDefinition } from './wall'
+export { getCurtainAwareWallMaterials } from './wall/curtain-wall-materials'
+export { setWallMaterialsResolver } from './wall/materials-resolver'
 export { windowDefinition } from './window'
 export { zoneDefinition } from './zone'

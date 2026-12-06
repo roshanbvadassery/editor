@@ -593,6 +593,17 @@ msgstr "Ascenseur"
 msgid "app.lib.buildPalette.fence"
 msgstr "Clôture"
 
+# Source-Hash: 71b0dcd154aa1922
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Hedge"
+#: apps/editor/lib/build-palette.ts
+#, fuzzy
+msgid "app.lib.buildPalette.hedge"
+msgstr "Haie"
+
 # Source-Hash: 3bf1c1a8dbb93743
 # Review: required
 # AI-Provider: claude-code
@@ -643,6 +654,17 @@ msgstr "Ligne liquide"
 msgid "app.lib.buildPalette.mep"
 msgstr "CVC-P"
 
+# Source-Hash: 985dadd009185cae
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Planting bed"
+#: apps/editor/lib/build-palette.ts
+#, fuzzy
+msgid "app.lib.buildPalette.planting"
+msgstr "Massif"
+
 # Source-Hash: 5cc981e79d737694
 # Review: required
 # AI-Provider: claude-code
@@ -662,6 +684,17 @@ msgstr "Poteau bois"
 #, fuzzy
 msgid "app.lib.buildPalette.register"
 msgstr "Bouche"
+
+# Source-Hash: d2a6d9070a13dcc5
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Rock"
+#: apps/editor/lib/build-palette.ts
+#, fuzzy
+msgid "app.lib.buildPalette.rock"
+msgstr "Rocher"
 
 # Source-Hash: f5f730969df63d1d
 # Review: required
@@ -732,6 +765,14 @@ msgstr "Terrasse"
 #, fuzzy
 msgid "app.lib.buildPalette.terrain"
 msgstr "Terrain"
+
+# Source-Hash: 32f9f40b4513e783
+# Review: required
+# English: "Tree"
+#: apps/editor/lib/build-palette.ts
+#, fuzzy
+msgid "app.lib.buildPalette.tree"
+msgstr "Arbre"
 
 # Source-Hash: 2210e5ee50b74dc9
 # Review: required
@@ -1102,6 +1143,36 @@ msgstr "Appentis"
 #, fuzzy
 msgid "app.lib.buildTabState.wall"
 msgstr "Mur"
+
+# Source-Hash: 69ea9157ee69c463
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "The sample scene could not be built."
+#: apps/editor/app/samples/[id]/sample-client.tsx
+#, fuzzy
+msgid "app.samples.buildFailed"
+msgstr "La scène d’exemple n’a pas pu être construite."
+
+# Source-Hash: 45f2c0179f2b50ba
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Creating the sample project failed ({status})."
+#: apps/editor/app/samples/[id]/sample-client.tsx
+#, fuzzy
+msgid "app.samples.createFailed"
+msgstr "La création du projet d’exemple a échoué ({status})."
+
+# Source-Hash: 764f6dab4cfb8448
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Creating the sample project…"
+#: apps/editor/app/samples/[id]/sample-client.tsx
+#, fuzzy
+msgid "app.samples.creating"
+msgstr "Création du projet d’exemple…"
 
 # Source-Hash: 8d17e7556ce142da
 # Review: required
@@ -2404,35 +2475,35 @@ msgstr "Intelligente"
 msgid "editor.actionMenu.measurementControl.volume"
 msgstr "Volume"
 
-# Source-Hash: 64f3eb5e1936906d
+# Source-Hash: af3f2a0025aa014b
 # Review: required
 # AI-Provider: claude-code
 # AI-Model: claude-opus-5-5
-# English: "Point and ask"
+# English: "Comment"
 #: packages/editor/src/components/ui/action-menu/point-ask-button.tsx
 #, fuzzy
 msgid "editor.actionMenu.pointAskButton.pointAndAsk"
-msgstr "Pointer et demander"
+msgstr "Commenter"
 
-# Source-Hash: d86d31e83f6f0888
+# Source-Hash: d6de3c6d126430d6
 # Review: required
 # AI-Provider: claude-code
 # AI-Model: claude-opus-5-5
-# English: "Point and ask (C)"
+# English: "Comment (C)"
 #: packages/editor/src/components/ui/action-menu/point-ask-button.tsx
 #, fuzzy
 msgid "editor.actionMenu.pointAskButton.pointAndAskC"
-msgstr "Pointer et demander (C)"
+msgstr "Commenter (C)"
 
-# Source-Hash: 65622d2ef53c1f3b
-# Review: required
 # AI-Provider: claude-code
 # AI-Model: claude-opus-5-5
-# English: "Point and ask works in the 3D view"
+# Source-Hash: 89c8b644c569d305
+# Review: required
+# English: "Comment works in 2D and 3D views"
 #: packages/editor/src/components/ui/action-menu/point-ask-button.tsx
 #, fuzzy
 msgid "editor.actionMenu.pointAskButton.pointAndAskWorksInThe"
-msgstr "Pointer et demander fonctionne dans la vue 3D"
+msgstr "Commenter fonctionne dans les vues 2D et 3D"
 
 # Source-Hash: e14858b33b6e2623
 # Review: required
@@ -3744,6 +3815,36 @@ msgstr "Pivoter"
 msgid "editor.cameraHint.zoom"
 msgstr "Zoom"
 
+# Source-Hash: 0ed86b2246d7bbeb
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# English: "Go to level"
+#: packages/editor/src/components/ui/command-palette/index.tsx
+#, fuzzy
+msgid "editor.commandPalette.goToLevel"
+msgstr "Aller au niveau"
+
+# Source-Hash: 5eab53c63c2eda94
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# English: "Rename level"
+#: packages/editor/src/components/ui/command-palette/index.tsx
+#, fuzzy
+msgid "editor.commandPalette.renameLevel"
+msgstr "Renommer le niveau"
+
+# Source-Hash: 2b24a5a89ec90732
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# English: "Wall mode"
+#: packages/editor/src/components/ui/command-palette/index.tsx
+#, fuzzy
+msgid "editor.commandPalette.wallMode"
+msgstr "Mode des murs"
+
 # Source-Hash: 5299816622fc73be
 # Review: required
 # AI-Provider: claude-code
@@ -4565,6 +4666,16 @@ msgstr "Enchaînement de clôture droite — cliquez ou appuyez sur C pour bascu
 msgid "editor.helpers.contextualHelperPanel.straightSingle"
 msgstr "Droite : simple"
 
+# Source-Hash: 583d310ace346957
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Add or remove element"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.addOrRemoveElement"
+msgstr "Ajouter ou retirer un élément"
+
 # Source-Hash: 9a56d90d461b4bca
 # Review: required
 # AI-Provider: claude-code
@@ -4584,6 +4695,26 @@ msgstr "Ajouter un point"
 #, fuzzy
 msgid "editor.helpers.helperManager.addPointClickTheFirstTo"
 msgstr "Ajouter un point · cliquez sur le premier pour fermer"
+
+# Source-Hash: 01e9f3254eb244eb
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Any object, wall, or space"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.anyObjectWallOrSpace"
+msgstr "Tout objet, mur ou espace"
+
+# Source-Hash: a4e5aaf60c57ffd7
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Ask Architect"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.askArchitect"
+msgstr "Demander à Architect"
 
 # Source-Hash: d8cf72d482d56cd7
 # Review: required
@@ -4635,6 +4766,16 @@ msgstr "Annuler le tracé"
 msgid "editor.helpers.helperManager.detachTheJoint"
 msgstr "Détacher la jonction"
 
+# Source-Hash: a2bd204e93e90598
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Dismiss"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.dismiss"
+msgstr "Fermer"
+
 # Source-Hash: 16552c2580bbe8b8
 # Review: required
 # AI-Provider: claude-code
@@ -4675,6 +4816,16 @@ msgstr "Dessiner l’ouverture"
 msgid "editor.helpers.helperManager.drawTheTerrace"
 msgstr "Dessiner la terrasse"
 
+# Source-Hash: 0b1ca52008a3c70e
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Exit comment"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.exitComment"
+msgstr "Quitter Commenter"
+
 # Source-Hash: e092e803eb60af69
 # Review: required
 # AI-Provider: claude-code
@@ -4704,6 +4855,26 @@ msgstr "Terminer"
 #, fuzzy
 msgid "editor.helpers.helperManager.finishAtTheEdge"
 msgstr "Terminer au bord"
+
+# Source-Hash: ae14a2eb26809952
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Frame an area of the view"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.frameAnAreaOfTheView"
+msgstr "Encadrer une zone de la vue"
+
+# Source-Hash: 9c80dc3706e50e11
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Frame an area with colour map"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.frameAnAreaWithColourMap"
+msgstr "Encadrer une zone avec carte couleur"
 
 # Source-Hash: 21029cf1c45697cc
 # Review: required
@@ -4745,6 +4916,16 @@ msgstr "Maintenez pour prélever un matériau"
 msgid "editor.helpers.helperManager.inspectSurfaceDimensions"
 msgstr "Inspecter les dimensions de la surface"
 
+# Source-Hash: a76193a09fb3dd72
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Object, wall, or room"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.objectWallOrRoom"
+msgstr "Objet, mur ou pièce"
+
 # Source-Hash: 63f1f7006ae14177
 # Review: required
 # AI-Provider: claude-code
@@ -4765,6 +4946,16 @@ msgstr "Peindre avec ce matériau"
 msgid "editor.helpers.helperManager.pickTargetHeight"
 msgstr "Choisir la hauteur cible"
 
+# Source-Hash: 93253401c349aec2
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Pin a comment"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.pinAComment"
+msgstr "Épingler un commentaire"
+
 # Source-Hash: 2880fc9752eababa
 # Review: required
 # AI-Provider: claude-code
@@ -4774,6 +4965,16 @@ msgstr "Choisir la hauteur cible"
 #, fuzzy
 msgid "editor.helpers.helperManager.pinMeasurementLens"
 msgstr "Épingler la loupe de mesure"
+
+# Source-Hash: fe11989d83afa8fb
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Pin without asking Architect"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.pinWithoutAskingArchitect"
+msgstr "Épingler sans demander à Architect"
 
 # Source-Hash: 722741535b346e09
 # Review: required
@@ -4865,6 +5066,26 @@ msgstr "Pivoter de ±45°"
 msgid "editor.helpers.helperManager.rotateTheSelection45"
 msgstr "Pivoter la sélection de ±45°"
 
+# Source-Hash: 689cc4eafbe8924b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Save comment"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.saveComment"
+msgstr "Enregistrer le commentaire"
+
+# Source-Hash: 31d32c960114af1d
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Send"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.send"
+msgstr "Envoyer"
+
 # Source-Hash: c93ae898b4d59f6f
 # Review: required
 # AI-Provider: claude-code
@@ -4874,6 +5095,46 @@ msgstr "Pivoter la sélection de ±45°"
 #, fuzzy
 msgid "editor.helpers.helperManager.setOneCornerThenTheOpposite"
 msgstr "Placez un angle, puis l’angle opposé"
+
+# Source-Hash: 5111a19670b1de6b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Smart capture"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.smartCapture"
+msgstr "Capture intelligente"
+
+# Source-Hash: a2e3d89262c974c0
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Start an AI thread here"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.startAnAiThreadHere"
+msgstr "Démarrer un fil IA ici"
+
+# Source-Hash: beebaf15d47e596d
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Target deeper surface"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.targetDeeperSurface"
+msgstr "Cibler la surface derrière"
+
+# Source-Hash: 16cbc61997ce85fb
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Wall or floor behind a room"
+#: packages/editor/src/components/ui/helpers/helper-manager.tsx
+#, fuzzy
+msgid "editor.helpers.helperManager.wallOrFloorBehindARoom"
+msgstr "Mur ou sol derrière une pièce"
 
 # Source-Hash: c0774c185060fc13
 # Review: required
@@ -4924,6 +5185,25 @@ msgstr "Pivoter"
 #, fuzzy
 msgid "editor.helpers.registeredToolHelper.guidedConstraintsBypassed"
 msgstr "Contraintes guidées ignorées"
+
+# Source-Hash: ee1aea20da912bab
+# Review: required
+# English: "Detach part"
+#: packages/editor/src/i18n/node-messages.ts
+#, fuzzy
+msgid "editor.inspector.action.detachPart"
+msgstr "Détacher la pièce"
+
+# Source-Hash: 487ffdc11bd86645
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Randomise"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.action.randomise.xcy1a1"
+msgstr "Aléatoire"
 
 # Source-Hash: c69865ec5d9d1ac9
 # Review: required
@@ -5035,6 +5315,16 @@ msgstr "Hauteur de poutre"
 msgid "editor.inspector.field.beamWidth.1q1mzbe"
 msgstr "Largeur de poutre"
 
+# Source-Hash: 3b0dccf3580199eb
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Blade width"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.bladeWidth.6rnj1x"
+msgstr "Largeur des brins"
+
 # Source-Hash: b98c0d0189526335
 # Review: required
 # AI-Provider: claude-code
@@ -5145,6 +5435,28 @@ msgstr "Hauteur du caisson"
 msgid "editor.inspector.field.cleanoutStyle.127zz6z"
 msgstr "Style de regard"
 
+# Source-Hash: b4b747470daf0cfa
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Clip"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.clip.1mm17ob"
+msgstr "Taille"
+
+# Source-Hash: f2966b9efcc05104
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Closed"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.closed.dvi7s5"
+msgstr "Fermée"
+
 # Source-Hash: a549dc98e2a1bd07
 # Review: required
 # AI-Provider: claude-code
@@ -5184,6 +5496,16 @@ msgstr "Forme du collier"
 #, fuzzy
 msgid "editor.inspector.field.collarWidth.qvc9ik"
 msgstr "Largeur du collier"
+
+# Source-Hash: fe18958cedd627d2
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Color"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.color.1rqg6wo"
+msgstr "Couleur"
 
 # Source-Hash: 30edd1c180aac9b4
 # Review: required
@@ -5305,6 +5627,17 @@ msgstr "Costière"
 msgid "editor.inspector.field.curbHeight.1yn97sg"
 msgstr "Hauteur de costière"
 
+# Source-Hash: f08fbb462e9afc0e
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Curve"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.curve.ag5fhw"
+msgstr "Courbe"
+
 # Source-Hash: 0c01b9848f5d9673
 # Review: required
 # AI-Provider: claude-code
@@ -5344,6 +5677,16 @@ msgstr "Épaisseur de la terrasse"
 #, fuzzy
 msgid "editor.inspector.field.defaultLevelId.xmrjzp"
 msgstr "ID de niveau par défaut"
+
+# Source-Hash: f4a09d26c1ec5258
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Density"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.density.1q5zigr"
+msgstr "Densité"
 
 # Source-Hash: 99ac4d03c3061f3a
 # Review: required
@@ -5515,6 +5858,16 @@ msgstr "Ratio de longueur de taille"
 msgid "editor.inspector.field.dwellMs.1lkk0o5"
 msgstr "Arrêt ms"
 
+# Source-Hash: e06f5a5ca317560b
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Edge fade"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.edgeFade.1fpwnci"
+msgstr "Estompage des bords"
+
 # Source-Hash: 9cf550eb019bca1b
 # Review: required
 # AI-Provider: claude-code
@@ -5524,6 +5877,17 @@ msgstr "Arrêt ms"
 #, fuzzy
 msgid "editor.inspector.field.edgeInset.1obeimx"
 msgstr "Retrait de bord"
+
+# Source-Hash: 50d824d68d4d35f6
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Edging"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.edging.azwyfj"
+msgstr "Bordure"
 
 # Source-Hash: 8a3bc5111b9e97f4
 # Review: required
@@ -5635,6 +5999,16 @@ msgstr "Hauteur du solin"
 msgid "editor.inspector.field.flashingProjection.hhf0fk"
 msgstr "Saillie du solin"
 
+# Source-Hash: c83fd122205ab970
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Flower density"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.flowerDensity.1k5s46u"
+msgstr "Densité des fleurs"
+
 # Source-Hash: 9473e2ab53370b40
 # Review: required
 # AI-Provider: claude-code
@@ -5685,6 +6059,14 @@ msgstr "Forme du conduit"
 msgid "editor.inspector.field.flueSpacing.exhzco"
 msgstr "Espacement des conduits"
 
+# Source-Hash: d04366bc15791583
+# Review: required
+# English: "Foliage"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.foliage.166kiw8"
+msgstr "Feuillage"
+
 # Source-Hash: 0a64209c0edacaa1
 # Review: required
 # AI-Provider: claude-code
@@ -5694,6 +6076,17 @@ msgstr "Espacement des conduits"
 #, fuzzy
 msgid "editor.inspector.field.footingStyle.e3btg6"
 msgstr "Style de semelle"
+
+# Source-Hash: f5bc6cf3a4df6927
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Form"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.form.1hf0yuf"
+msgstr "Forme"
 
 # Source-Hash: fd413477f1a9e5ed
 # Review: required
@@ -5794,6 +6187,17 @@ msgstr "Écart y"
 #, fuzzy
 msgid "editor.inspector.field.glassThickness.s97b0x"
 msgstr "Épaisseur du vitrage"
+
+# Source-Hash: 94cc8e9f1ee16edb
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Ground"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.ground.1qwiu8u"
+msgstr "Sol"
 
 # Source-Hash: 4fc3e60be28f60d5
 # Review: required
@@ -5905,6 +6309,14 @@ msgstr "Hauteur 2"
 msgid "editor.inspector.field.heightAboveRidge.1k99brk"
 msgstr "Hauteur au-dessus du faîtage"
 
+# Source-Hash: dd265ca5023f3b95
+# Review: required
+# English: "Height m"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.heightM.1wq86hd"
+msgstr "Hauteur (m)"
+
 # Source-Hash: b4905e5ec62a170f
 # Review: required
 # AI-Provider: claude-code
@@ -6015,6 +6427,28 @@ msgstr "Hauteur du lanterneau"
 msgid "editor.inspector.field.lanternTopScale.hkmpp2"
 msgstr "Échelle du haut du lanterneau"
 
+# Source-Hash: 7464eb69b02c406f
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Leaf color"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.leafColor.103kjmm"
+msgstr "Couleur des feuilles"
+
+# Source-Hash: 5a8eef541e013b50
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Leaf size"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.leafSize.nq3bxi"
+msgstr "Taille des feuilles"
+
 # Source-Hash: 17f854a76ebc033a
 # Review: required
 # AI-Provider: claude-code
@@ -6074,6 +6508,17 @@ msgstr "Débord gauche"
 #, fuzzy
 msgid "editor.inspector.field.length.1kpdcfp"
 msgstr "Longueur"
+
+# Source-Hash: 8c123ab0fa2a8ec8
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Lichen"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.lichen.1upfxqy"
+msgstr "Lichen"
 
 # Source-Hash: d6deaf0ceb9f43af
 # Review: required
@@ -6164,6 +6609,17 @@ msgstr "Reprendre le matériau du toit porteur"
 #, fuzzy
 msgid "editor.inspector.field.matchHostRoofStructure.bojht3"
 msgstr "Reprendre la structure du toit porteur"
+
+# Source-Hash: a4803efb5f7bc352
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Moss"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.moss.puxfub"
+msgstr "Mousse"
 
 # Source-Hash: 06b36a09a84fa8b1
 # Review: required
@@ -6284,6 +6740,17 @@ msgstr "Hauteur du panneau"
 #, fuzzy
 msgid "editor.inspector.field.panelWidth.946581"
 msgstr "Largeur du panneau"
+
+# Source-Hash: b403a5a26744f5ec
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Pattern"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.pattern.1vuws7d"
+msgstr "Motif"
 
 # Source-Hash: aca94a3adc0b0f01
 # Review: required
@@ -6715,6 +7182,17 @@ msgstr "Condition d’extrémité droite"
 msgid "editor.inspector.field.rightOverhang.yqbeft"
 msgstr "Débord droit"
 
+# Source-Hash: a846ba4090dfffe5
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Rock type"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.rockType.f2wywk"
+msgstr "Type de roche"
+
 # Source-Hash: 39c02aa2d97a62ba
 # Review: required
 # AI-Provider: claude-code
@@ -6765,6 +7243,16 @@ msgstr "Type de toit"
 msgid "editor.inspector.field.rotation.ly2rj"
 msgstr "Rotation"
 
+# Source-Hash: a6a7a36d982b4911
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Roughness"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.roughness.1q2hm6t"
+msgstr "Rugosité"
+
 # Source-Hash: c913b494c3901a17
 # Review: required
 # AI-Provider: claude-code
@@ -6794,6 +7282,17 @@ msgstr "Échelle"
 #, fuzzy
 msgid "editor.inspector.field.seamDetail.197za48"
 msgstr "Détail de joint"
+
+# Source-Hash: c5defa463b46241a
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Seed"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.seed.1lu3q30"
+msgstr "Graine"
 
 # Source-Hash: 4b2aed9d56cc4dee
 # Review: required
@@ -7085,6 +7584,17 @@ msgstr "Espacement des feuillards"
 msgid "editor.inspector.field.strapStyle.fh1oy4"
 msgstr "Style de feuillard"
 
+# Source-Hash: 239649a4e86e91b8
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Strata"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.strata.35dly4"
+msgstr "Strates"
+
 # Source-Hash: 1a79a485d91f3f28
 # Review: required
 # AI-Provider: claude-code
@@ -7325,6 +7835,17 @@ msgstr "Hauteur du soubassement"
 msgid "editor.inspector.field.wallThickness.17wn4iv"
 msgstr "Épaisseur du mur"
 
+# Source-Hash: ba6dea89d42791a8
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Weathering"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.weathering.xdn5ut"
+msgstr "Altération"
+
 # Source-Hash: 3a0ccd6c46877a87
 # Review: required
 # AI-Provider: claude-code
@@ -7344,6 +7865,16 @@ msgstr "Largeur"
 #, fuzzy
 msgid "editor.inspector.field.width2.1nqawvr"
 msgstr "Largeur 2"
+
+# Source-Hash: a16ef3e7a48e3bbf
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Wind"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.field.wind.154vjmv"
+msgstr "Vent"
 
 # Source-Hash: 6199b641888a83fa
 # Review: required
@@ -7615,6 +8146,16 @@ msgstr "Face"
 msgid "editor.inspector.group.fitting.171z1r4"
 msgstr "Raccord"
 
+# Source-Hash: df1490f97b2a8ed3
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Flowers"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.group.flowers.2cwnnz"
+msgstr "Fleurs"
+
 # Source-Hash: f817c09ef0bb6d69
 # Review: required
 # AI-Provider: claude-code
@@ -7624,6 +8165,17 @@ msgstr "Raccord"
 #, fuzzy
 msgid "editor.inspector.group.flues.nq6pye"
 msgstr "Conduits"
+
+# Source-Hash: d04366bc15791583
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Foliage"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.group.foliage.166kiw8"
+msgstr "Feuillage"
 
 # Source-Hash: a3c10560fa3c1612
 # Review: required
@@ -7655,6 +8207,16 @@ msgstr "Cadre"
 msgid "editor.inspector.group.geometry.a21os1"
 msgstr "Géométrie"
 
+# Source-Hash: 7b805e20b754329f
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Grass"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.group.grass.ogou1p"
+msgstr "Herbe"
+
 # Source-Hash: 7e4a0a38f694be6b
 # Review: required
 # AI-Provider: claude-code
@@ -7664,6 +8226,17 @@ msgstr "Géométrie"
 #, fuzzy
 msgid "editor.inspector.group.grid.d8gwxd"
 msgstr "Grille"
+
+# Source-Hash: 94cc8e9f1ee16edb
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Ground"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.group.ground.1qwiu8u"
+msgstr "Sol"
 
 # Source-Hash: 30d8dba84c42040e
 # Review: required
@@ -7695,6 +8268,14 @@ msgstr "Quincaillerie"
 msgid "editor.inspector.group.hungWall.1ftr1gz"
 msgstr "Mur suspendu"
 
+# Source-Hash: 82d403bffe6e2638
+# Review: required
+# English: "Identity"
+#: packages/editor/src/i18n/node-messages.ts
+#, fuzzy
+msgid "editor.inspector.group.identity"
+msgstr "Identité"
+
 # Source-Hash: 7d6ed24c02ab0c5c
 # Review: required
 # AI-Provider: claude-code
@@ -7714,6 +8295,17 @@ msgstr "Isolation"
 #, fuzzy
 msgid "editor.inspector.group.lantern.1h7o2xb"
 msgstr "Lanterneau"
+
+# Source-Hash: 54800340a0eeab23
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Layout"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.group.layout.1woj3tr"
+msgstr "Disposition"
 
 # Source-Hash: cc3d601d59e2e26c
 # Review: required
@@ -7785,6 +8377,14 @@ msgstr "Ouverture"
 msgid "editor.inspector.group.panelDimensions.b59qe6"
 msgstr "Dimensions des panneaux"
 
+# Source-Hash: 373b929318436fe3
+# Review: required
+# English: "Parameters"
+#: packages/editor/src/i18n/node-messages.ts
+#, fuzzy
+msgid "editor.inspector.group.parameters"
+msgstr "Paramètres"
+
 # Source-Hash: 4712c449e9a42d3b
 # Review: required
 # AI-Provider: claude-code
@@ -7834,6 +8434,14 @@ msgstr "Profil"
 #, fuzzy
 msgid "editor.inspector.group.railing.19a5bnr"
 msgstr "Garde-corps"
+
+# Source-Hash: 4674afa462db657e
+# Review: required
+# English: "Repetition"
+#: packages/editor/src/i18n/node-messages.ts
+#, fuzzy
+msgid "editor.inspector.group.repetition"
+msgstr "Répétition"
 
 # Source-Hash: 2e0aa7113b021c67
 # Review: required
@@ -7894,6 +8502,17 @@ msgstr "Épaulement"
 #, fuzzy
 msgid "editor.inspector.group.size.1a4x3zw"
 msgstr "Taille"
+
+# Source-Hash: 44c6466e6907a0b4
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Stone"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.group.stone.uh2n4q"
+msgstr "Pierre"
 
 # Source-Hash: a20c89205a4448d2
 # Review: required
@@ -7974,6 +8593,14 @@ msgstr "Transformation"
 #, fuzzy
 msgid "editor.inspector.group.trap.1qc7vhe"
 msgstr "Siphon"
+
+# Source-Hash: 32f9f40b4513e783
+# Review: required
+# English: "Tree"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.group.tree.1tyhj3p"
+msgstr "Arbre"
 
 # Source-Hash: c44f7ab8bbd24858
 # Review: required
@@ -8135,6 +8762,17 @@ msgstr "Les deux"
 msgid "editor.inspector.option.bottom.9mpruy"
 msgstr "Bas"
 
+# Source-Hash: 15c385e6ebeecb00
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Boulder"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.boulder.lm7olu"
+msgstr "Bloc"
+
 # Source-Hash: e9a89a5e4ac8cd61
 # Review: required
 # AI-Provider: claude-code
@@ -8244,6 +8882,14 @@ msgstr "Dalle béton"
 #, fuzzy
 msgid "editor.inspector.option.condenser.a74nps"
 msgstr "Condenseur"
+
+# Source-Hash: 81318a19591adf07
+# Review: required
+# English: "Conifer"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.conifer.12sy81j"
+msgstr "Conifère"
 
 # Source-Hash: 6786ac75cbe9af57
 # Review: required
@@ -8385,6 +9031,17 @@ msgstr "Dôme"
 msgid "editor.inspector.option.double.13h5354"
 msgstr "Double"
 
+# Source-Hash: 7bdd81d8d5a2c769
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Drifts"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.drifts.17eavp"
+msgstr "Massifs"
+
 # Source-Hash: 72a84a9762461745
 # Review: required
 # AI-Provider: claude-code
@@ -8445,6 +9102,17 @@ msgstr "Embout"
 msgid "editor.inspector.option.equalFit.11vw52c"
 msgstr "Ajustement égal"
 
+# Source-Hash: c63bf1154bb7909f
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Faceted"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.faceted.1r5ovix"
+msgstr "À facettes"
+
 # Source-Hash: 83579a6e420df2ec
 # Review: required
 # AI-Provider: claude-code
@@ -8464,6 +9132,17 @@ msgstr "Nombre fixe"
 #, fuzzy
 msgid "editor.inspector.option.fixedSpacing.hl4dr4"
 msgstr "Espacement fixe"
+
+# Source-Hash: fdc5a4f6a14e8005
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Fjord"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.fjord.6kqv8s"
+msgstr "Fjord"
 
 # Source-Hash: 9cab4d4c95f63cdd
 # Review: required
@@ -8594,6 +9273,17 @@ msgstr "Cadre vitré"
 #, fuzzy
 msgid "editor.inspector.option.globe.1avkqoy"
 msgstr "Globe"
+
+# Source-Hash: d0fca28cc77d1c8d
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Granite"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.granite.18t7615"
+msgstr "Granit"
 
 # Source-Hash: 398af4f45ba60c85
 # Review: required
@@ -8865,6 +9555,17 @@ msgstr "Panneau métallique"
 msgid "editor.inspector.option.minimal.fwmiwg"
 msgstr "Minimal"
 
+# Source-Hash: 37d9f63758abdb67
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Mixed"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.mixed.1fii6jc"
+msgstr "Mélangé"
+
 # Source-Hash: 5d8a5912056f83ce
 # Review: required
 # AI-Provider: claude-code
@@ -8874,6 +9575,25 @@ msgstr "Minimal"
 #, fuzzy
 msgid "editor.inspector.option.mono.oszvd6"
 msgstr "Monopente"
+
+# Source-Hash: 613a92669ddd77da
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Mulch"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.mulch.1xqhdoq"
+msgstr "Paillis"
+
+# Source-Hash: 7929bdf68e7d00cf
+# Review: required
+# English: "Multistem"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.multistem.3bsvcn"
+msgstr "Multitronc"
 
 # Source-Hash: f2953d2931e36d0c
 # Review: required
@@ -9115,6 +9835,17 @@ msgstr "Grille de reprise"
 msgid "editor.inspector.option.right.8humpx"
 msgstr "Droite"
 
+# Source-Hash: 9b114eb978f015f3
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "River"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.river.1u771dd"
+msgstr "Galet de rivière"
+
 # Source-Hash: ad0457800a1f0eb4
 # Review: required
 # AI-Provider: claude-code
@@ -9134,6 +9865,17 @@ msgstr "Rond"
 #, fuzzy
 msgid "editor.inspector.option.rounded.199nwpm"
 msgstr "Arrondi"
+
+# Source-Hash: c913b494c3901a17
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Rows"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.rows.1ba1neg"
+msgstr "Rangées"
 
 # Source-Hash: dc67a1cdb2482f23
 # Review: required
@@ -9305,6 +10047,17 @@ msgstr "Pente"
 msgid "editor.inspector.option.sloped.lo4sh0"
 msgstr "En pente"
 
+# Source-Hash: fa3774de133240ba
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Soil"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.soil.12gbeoy"
+msgstr "Terre"
+
 # Source-Hash: ef3e765e692faf4c
 # Review: required
 # AI-Provider: claude-code
@@ -9355,6 +10108,14 @@ msgstr "Pare-éclaboussures"
 msgid "editor.inspector.option.spread.1g1zysu"
 msgstr "Écartement"
 
+# Source-Hash: 33bc4c6dfdecc051
+# Review: required
+# English: "Spreading"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.spreading.is7i8y"
+msgstr "Étalé"
+
 # Source-Hash: 39287346366fc206
 # Review: required
 # AI-Provider: claude-code
@@ -9364,6 +10125,17 @@ msgstr "Écartement"
 #, fuzzy
 msgid "editor.inspector.option.square.1xl1lk6"
 msgstr "Carré"
+
+# Source-Hash: c203c84eee18c0f6
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Stacked"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.stacked.13qbfby"
+msgstr "Empilé"
 
 # Source-Hash: 53d7084bc41c1ad6
 # Review: required
@@ -9395,6 +10167,17 @@ msgstr "Standard"
 msgid "editor.inspector.option.start.30xvgf"
 msgstr "Début"
 
+# Source-Hash: 5ff84f36f12a9a30
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Steel"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.steel.1ea4gpw"
+msgstr "Acier"
+
 # Source-Hash: ed3989f23a2d185e
 # Review: required
 # AI-Provider: claude-code
@@ -9414,6 +10197,28 @@ msgstr "Gradin"
 #, fuzzy
 msgid "editor.inspector.option.stepped.naxzh0"
 msgstr "En gradins"
+
+# Source-Hash: be7f62fe8db75b55
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Stepping"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.stepping.606bwz"
+msgstr "Pas japonais"
+
+# Source-Hash: 44c6466e6907a0b4
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Stone"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.stone.uh2n4q"
+msgstr "Pierre"
 
 # Source-Hash: 4ee35f740730ae87
 # Review: required
@@ -9515,6 +10320,14 @@ msgstr "Haut"
 msgid "editor.inspector.option.transition.1rziz9e"
 msgstr "Transition"
 
+# Source-Hash: 798f6822fbf3a89a
+# Review: required
+# English: "Upright"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.upright.136p3r6"
+msgstr "Érigé"
+
 # Source-Hash: 04bc0909a133a7e9
 # Review: required
 # AI-Provider: claude-code
@@ -9524,6 +10337,17 @@ msgstr "Transition"
 #, fuzzy
 msgid "editor.inspector.option.vent.xda5j2"
 msgstr "Ventilation"
+
+# Source-Hash: 85f03965690cbb06
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Volcanic"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.volcanic.yuogew"
+msgstr "Volcanique"
 
 # Source-Hash: 7eee9aff0dd520b6
 # Review: required
@@ -9584,6 +10408,25 @@ msgstr "Étagère murale"
 #, fuzzy
 msgid "editor.inspector.option.waste.3xrp79"
 msgstr "Eaux usées"
+
+# Source-Hash: dde80d93c36805ce
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Weathered"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.weathered.1rrqhyq"
+msgstr "Érodé"
+
+# Source-Hash: e7dbb75458d3c989
+# Review: required
+# English: "Weeping"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.inspector.option.weeping.1kqivx8"
+msgstr "Pleureur"
 
 # Source-Hash: 00249876bb37079f
 # Review: required
@@ -10230,6 +11073,16 @@ msgstr "Clôture simple"
 msgid "editor.lib.continuation.walls"
 msgstr "Murs"
 
+# Source-Hash: af3f2a0025aa014b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Comment"
+#: packages/editor/src/lib/hud-title.ts
+#, fuzzy
+msgid "editor.lib.hudTitle.comment"
+msgstr "Commenter"
+
 # Source-Hash: 4e4f1a24e4a9d61e
 # Review: required
 # AI-Provider: claude-code
@@ -10560,6 +11413,16 @@ msgstr "Découper"
 msgid "editor.nodeActionMenu.delete"
 msgstr "Supprimer"
 
+# Source-Hash: c5e2442adb5d9501
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Delete {kind}"
+#: packages/editor/src/components/editor/node-action-menu.tsx
+#, fuzzy
+msgid "editor.nodeActionMenu.deleteKind"
+msgstr "Supprimer : {kind}"
+
 # Source-Hash: 34dc96fe77a31e51
 # Review: required
 # AI-Provider: claude-code
@@ -10569,6 +11432,16 @@ msgstr "Supprimer"
 #, fuzzy
 msgid "editor.nodeActionMenu.duplicate"
 msgstr "Dupliquer"
+
+# Source-Hash: f2a194af91dade1a
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Duplicate {kind}"
+#: packages/editor/src/components/editor/node-action-menu.tsx
+#, fuzzy
+msgid "editor.nodeActionMenu.duplicateKind"
+msgstr "Dupliquer : {kind}"
 
 # Source-Hash: 94b212bd79c05141
 # Review: required
@@ -10609,6 +11482,16 @@ msgstr "Grouper la sélection"
 #, fuzzy
 msgid "editor.nodeActionMenu.move"
 msgstr "Déplacer"
+
+# Source-Hash: c48c4129c9ed249a
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Move {kind}"
+#: packages/editor/src/components/editor/node-action-menu.tsx
+#, fuzzy
+msgid "editor.nodeActionMenu.moveKind"
+msgstr "Déplacer : {kind}"
 
 # Source-Hash: 473a9d4463761107
 # Review: required
@@ -11981,15 +12864,25 @@ msgstr "Mixte"
 msgid "editor.panels.parametricInspector.actions"
 msgstr "Actions"
 
-# Source-Hash: b26de372b4b0eaac
+# Source-Hash: c5e2442adb5d9501
 # Review: required
 # AI-Provider: claude-code
 # AI-Model: claude-opus-5-5
-# English: "Delete"
+# English: "Delete {kind}"
 #: packages/editor/src/components/ui/panels/parametric-inspector.tsx
 #, fuzzy
-msgid "editor.panels.parametricInspector.delete"
-msgstr "Supprimer"
+msgid "editor.panels.parametricInspector.deleteKind"
+msgstr "Supprimer : {kind}"
+
+# Source-Hash: 7c77ac38427c11d0
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Delete whole {kind}"
+#: packages/editor/src/components/ui/panels/parametric-inspector.tsx
+#, fuzzy
+msgid "editor.panels.parametricInspector.deleteWholeKind"
+msgstr "Supprimer tout l’élément : {kind}"
 
 # Source-Hash: e2411929697b7ed4
 # Review: required
@@ -12001,15 +12894,25 @@ msgstr "Supprimer"
 msgid "editor.panels.parametricInspector.deleteWithContents"
 msgstr "Supprimer avec le contenu"
 
-# Source-Hash: bd02c614454fbd2b
+# Source-Hash: c48c4129c9ed249a
 # Review: required
 # AI-Provider: claude-code
 # AI-Model: claude-opus-5-5
-# English: "Move"
+# English: "Move {kind}"
 #: packages/editor/src/components/ui/panels/parametric-inspector.tsx
 #, fuzzy
-msgid "editor.panels.parametricInspector.move"
-msgstr "Déplacer"
+msgid "editor.panels.parametricInspector.moveKind"
+msgstr "Déplacer : {kind}"
+
+# Source-Hash: 43075d6cbd259d90
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Move whole {kind}"
+#: packages/editor/src/components/ui/panels/parametric-inspector.tsx
+#, fuzzy
+msgid "editor.panels.parametricInspector.moveWholeKind"
+msgstr "Déplacer tout l’élément : {kind}"
 
 # Source-Hash: c0774c185060fc13
 # Review: required
@@ -13672,6 +14575,22 @@ msgstr "Longueur"
 msgid "editor.placementTyping.offset"
 msgstr "Décalage"
 
+# Source-Hash: 39096017e54e1b02
+# Review: required
+# English: "Colour map & scene layers captured"
+#: packages/editor/src/components/point-ask/bubble.tsx
+#, fuzzy
+msgid "editor.pointAsk.bubble.colourMapCaptured"
+msgstr "Carte des couleurs et calques de la scène capturés"
+
+# Source-Hash: c0276310a9eaec76
+# Review: required
+# English: "Click anywhere or drag an area to comment"
+#: packages/editor/src/components/point-ask/mode-pill.tsx
+#, fuzzy
+msgid "editor.pointAsk.modePill.clickOrDragToComment"
+msgstr "Cliquez n'importe où ou tracez une zone pour commenter"
+
 # Source-Hash: 89ee318aad485f83
 # Review: required
 # AI-Provider: claude-code
@@ -14662,6 +15581,132 @@ msgstr "Atelier"
 msgid "editor.sceneData.pending"
 msgstr "Le projet est encore en cours de chargement. La modification est suspendue jusqu’à la fin."
 
+# Source-Hash: de08a723510c9449
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Add storeys and pick the active one."
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.floors.description"
+msgstr "Ajoutez des niveaux et choisissez le niveau actif."
+
+# Source-Hash: 4e36124085d9e747
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "The ground floor is always kept as the building datum."
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.floors.groundFloorNote"
+msgstr "Le rez-de-chaussée reste toujours le niveau de référence du bâtiment."
+
+# Source-Hash: 468d61a94d9f9d93
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "General"
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.general.title"
+msgstr "Général"
+
+# Source-Hash: d77ae91438c9fcb3
+# Review: required
+# English: "Keep wind and fans moving while you are not editing. Uses more power."
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.keepMotion.description"
+msgstr "Maintenir le vent et les ventilateurs en mouvement lorsque vous ne modifiez rien. Consomme plus d’énergie."
+
+# Source-Hash: 8d1993d09c1f0226
+# Review: required
+# English: "Keep motion on"
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.keepMotion.label"
+msgstr "Maintenir le mouvement"
+
+# Source-Hash: a8a8cc1d7f71e794
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Sound and shortcuts"
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.soundAndShortcuts.title"
+msgstr "Son et raccourcis"
+
+# Source-Hash: 99926cd22134f3db
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Export"
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.tab.export"
+msgstr "Exporter"
+
+# Source-Hash: 83adb5c50b2303db
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Preferences"
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.tab.preferences"
+msgstr "Préférences"
+
+# Source-Hash: 6c6b7df3070f112f
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Project"
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.tab.project"
+msgstr "Projet"
+
+# Source-Hash: 8dc78e215a97d9fc
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Scene"
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.tab.scene"
+msgstr "Scène"
+
+# Source-Hash: 97baca7b3b915a0e
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Settings sections"
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.tabs"
+msgstr "Sections des réglages"
+
+# Source-Hash: 86a4b1940db3236b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "The preview shown in your project list."
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.thumbnail.description"
+msgstr "L’aperçu affiché dans votre liste de projets."
+
+# Source-Hash: fc60cc64c1cda298
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "How the scene draws and builds."
+#: packages/editor/src/components/ui/sidebar/panels/settings-panel/index.tsx
+#, fuzzy
+msgid "editor.settings.viewer.description"
+msgstr "Comment la scène s’affiche et se construit."
+
 # Source-Hash: 83909f82446ee9c3
 # Review: required
 # AI-Provider: claude-code
@@ -15605,6 +16650,14 @@ msgstr "Voir l’instantané"
 # Source-Hash: 7890c110650ad1e5
 # Review: required
 # English: "Browse plugins"
+#: packages/editor/src/components/editor/index.tsx
+#, fuzzy
+msgid "editor.sidebar.plugins.browse"
+msgstr "Parcourir les plugins"
+
+# Source-Hash: 7890c110650ad1e5
+# Review: required
+# English: "Browse plugins"
 #: packages/editor/src/components/ui/sidebar/plugins-menu-panel.tsx
 #, fuzzy
 msgid "editor.sidebar.pluginsMenu.browse"
@@ -15644,6 +16697,14 @@ msgstr "Plugins"
 #, fuzzy
 msgid "editor.sidebar.sideMenu.showLabel"
 msgstr "Afficher le menu"
+
+# Source-Hash: 754e37dcaaf01fbe
+# Review: required
+# English: "Show or hide {label}"
+#: packages/editor/src/components/ui/sidebar/tab-bar.tsx
+#, fuzzy
+msgid "editor.sidebar.sideMenu.toggleNested"
+msgstr "Afficher ou masquer {label}"
 
 # Source-Hash: 316a5e154c1e0257
 # Review: required
@@ -15764,6 +16825,28 @@ msgstr "Un mur courbe n’accepte pas de fenêtre d’angle"
 #, fuzzy
 msgid "editor.toolHint.addACornerClickTheFirst.o4r67t"
 msgstr "Ajouter un angle · cliquez sur le premier pour fermer"
+
+# Source-Hash: aedcabbf1af8324a
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Add an outline point"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.toolHint.addAnOutlinePoint.18dq97f"
+msgstr "Ajouter un point du contour"
+
+# Source-Hash: dce8675337efc35e
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Add a point of the hedge"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.toolHint.addAPointOfTheHedge.xrlpu0"
+msgstr "Ajouter un point de la haie"
 
 # Source-Hash: 6a0745dd047b149a
 # Review: required
@@ -16064,6 +17147,16 @@ msgstr "Terminer les repères multipoints"
 #, fuzzy
 msgid "editor.toolHint.finishSlab.xmnm8e"
 msgstr "Terminer la dalle"
+
+# Source-Hash: 42e47b2f0d97aa75
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Finish the lawn"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.toolHint.finishTheLawn.1dp3a41"
+msgstr "Terminer la pelouse"
 
 # Source-Hash: 66ed7c7598d3aa29
 # Review: required
@@ -16435,6 +17528,16 @@ msgstr "Aucun mur ne se rejoint ici"
 msgid "editor.toolHint.numberOfCutsScrollOrClick.1kqe84b"
 msgstr "Nombre de coupes — faites défiler ou cliquez pour modifier"
 
+# Source-Hash: 3814dbe813c23ece
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Paint one stroke"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.toolHint.paintOneStroke.1si1g1"
+msgstr "Peindre un trait"
+
 # Source-Hash: af01bde3ae4b7e59
 # Review: required
 # AI-Provider: claude-code
@@ -16464,6 +17567,17 @@ msgstr "Diamètre de tuyau moins / plus"
 #, fuzzy
 msgid "editor.toolHint.placeAndContinue.qfwkrq"
 msgstr "Placer et continuer"
+
+# Source-Hash: c0a68121e629d5ad
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Place a rock"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.toolHint.placeARock.ip784s"
+msgstr "Placer un rocher"
 
 # Source-Hash: c6cda39e2e4b5d3a
 # Review: required
@@ -16735,6 +17849,16 @@ msgstr "Placer la bouche"
 msgid "editor.toolHint.placeRidgeVentOnRoof.2tpd8r"
 msgstr "Placer la ventilation de faîtage sur le toit"
 
+# Source-Hash: a13111d60c5d4383
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Place robot"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.toolHint.placeRobot.1up3z1o"
+msgstr "Placer le robot"
+
 # Source-Hash: 9b3c66a867c23326
 # Review: required
 # AI-Provider: claude-code
@@ -16834,6 +17958,36 @@ msgstr "Placer la fenêtre sur le mur"
 #, fuzzy
 msgid "editor.toolHint.placeWithoutTheCornerSnap.1nifqew"
 msgstr "Placer sans l’aimantation d’angle"
+
+# Source-Hash: 57f8f1538625f81c
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Plant it"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.toolHint.plantIt.cwzva3"
+msgstr "La planter"
+
+# Source-Hash: dccce8abb5f13451
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Plant the bed"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.toolHint.plantTheBed.r4x8fy"
+msgstr "Planter le massif"
+
+# Source-Hash: 9004b94324e6fa3a
+# Review: required
+# English: "Plant the tree"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.toolHint.plantTheTree.bl41e3"
+msgstr "Planter l’arbre"
 
 # Source-Hash: dd2ea442152dca5b
 # Review: required
@@ -16954,6 +18108,16 @@ msgstr "Pivoter l’aperçu de ±15°"
 #, fuzzy
 msgid "editor.toolHint.rotateOrFlipTheRunSide.t5ior7"
 msgstr "Pivoter ou inverser le côté de la rangée"
+
+# Source-Hash: 1c16aeb2a7ddd19a
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Rotate robot"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.toolHint.rotateRobot.1gomp76"
+msgstr "Pivoter le robot"
 
 # Source-Hash: fa24651e9e5f595a
 # Review: required
@@ -17335,6 +18499,17 @@ msgstr "Style : petits bois larges"
 msgid "editor.toolHint.switchRotationAxisYXZ.15lohm6"
 msgstr "Changer l’axe de rotation (Y → X → Z)"
 
+# Source-Hash: c701017a3c204f10
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Take the last point back"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "editor.toolHint.takeTheLastPointBack.1bfgd5k"
+msgstr "Retirer le dernier point"
+
 # Source-Hash: d650c71e042c2598
 # Review: required
 # AI-Provider: claude-code
@@ -17655,6 +18830,36 @@ msgstr "Altitude cible : {elevation} m · cliquez ou appuyez sur Entrée pour pl
 msgid "editor.tools.distribution.distributionRunTool.typeALength"
 msgstr "saisir une longueur"
 
+# Source-Hash: 9e84d6d7b9885c4f
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Loading…"
+#: packages/editor/src/components/editor/views/host-view.tsx
+#, fuzzy
+msgid "editor.views.hostView.loading"
+msgstr "Chargement…"
+
+# Source-Hash: 82135a9b9cb5b990
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Its plugin isn't installed in this project."
+#: packages/editor/src/components/editor/views/host-view.tsx
+#, fuzzy
+msgid "editor.views.hostView.pluginNotInstalled"
+msgstr "Son plugin n'est pas installé dans ce projet."
+
+# Source-Hash: 28c0cec10097d476
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "This view isn't available"
+#: packages/editor/src/components/editor/views/host-view.tsx
+#, fuzzy
+msgid "editor.views.hostView.viewUnavailable"
+msgstr "Cette vue n'est pas disponible"
+
 # Source-Hash: 9fc7a39bc32f287a
 # Review: required
 # AI-Provider: claude-code
@@ -17724,6 +18929,17 @@ msgstr "Fermer {label}"
 #, fuzzy
 msgid "editor.views.viewBar.closeSplit"
 msgstr "Fermer la vue partagée (\\)"
+
+# Source-Hash: cfde21b205adf4e2
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Close this view"
+#: packages/editor/src/components/editor/views/host-view.tsx
+#: packages/editor/src/components/editor/views/view-bar.tsx
+#, fuzzy
+msgid "editor.views.viewBar.closeUnavailableView"
+msgstr "Fermer cette vue"
 
 # Source-Hash: 94cc8e9f1ee16edb
 # Review: required
@@ -17845,6 +19061,26 @@ msgstr "Partager"
 msgid "editor.views.viewBar.swapPanes"
 msgstr "Inverser les volets"
 
+# Source-Hash: 4f9e7d62de22491d
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Unavailable view"
+#: packages/editor/src/components/editor/views/view-bar.tsx
+#, fuzzy
+msgid "editor.views.viewBar.unavailableView"
+msgstr "Vue indisponible"
+
+# Source-Hash: ff96a36780310b0b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "{label} isn't available in this project"
+#: packages/editor/src/components/editor/views/view-bar.tsx
+#, fuzzy
+msgid "editor.views.viewBar.unavailableViewTitle"
+msgstr "{label} n'est pas disponible dans ce projet"
+
 # Source-Hash: 9781bcdb7a8549e2
 # Review: required
 # AI-Provider: claude-code
@@ -17884,6 +19120,14 @@ msgstr "Voiler le sol au-dessus d’un niveau sous le terrain"
 #, fuzzy
 msgid "editor.views.viewBar.views"
 msgstr "Vues"
+
+# Source-Hash: 1ac494e5da5f59df
+# Review: required
+# English: "comment"
+#: packages/editor/src/components/editor/first-person-controls.tsx
+#, fuzzy
+msgid "editor.walkthroughHud.comment"
+msgstr "commenter"
 
 # Source-Hash: e33e472c5ffcf14d
 # Review: required
@@ -25780,6 +27024,1282 @@ msgstr "R/T pivoter"
 msgid "node.ductTerminal.tool.snappedToDuct"
 msgstr "Accroché à la gaine"
 
+# Source-Hash: 5269f49d37399810
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Actuator"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.actuator"
+msgstr "Actionneur"
+
+# Source-Hash: 166994e59775e23b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Air terminal"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.airTerminal"
+msgstr "Bouche d’air"
+
+# Source-Hash: 88027771d92f35d0
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Air terminal box"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.airTerminalBox"
+msgstr "Boîte terminale d’air"
+
+# Source-Hash: 3bfa5bdddde32b6d
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Air to air heat recovery"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.airToAirHeatRecovery"
+msgstr "Récupérateur de chaleur air-air"
+
+# Source-Hash: be39ebc810866f40
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Alarm"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.alarm"
+msgstr "Alarme"
+
+# Source-Hash: 67d2ec01cdce2bdc
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Assembly"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.assembly"
+msgstr "Assemblage"
+
+# Source-Hash: 79f071a37e79e68a
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Audio visual appliance"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.audioVisualAppliance"
+msgstr "Appareil audiovisuel"
+
+# Source-Hash: e14858b33b6e2623
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Beam"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.beam"
+msgstr "Poutre"
+
+# Source-Hash: e0434a6a94fd43a3
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Bearing"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.bearing"
+msgstr "Appui"
+
+# Source-Hash: 8c190b3c3c3fd190
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Boiler"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.boiler"
+msgstr "Chaudière"
+
+# Source-Hash: f021ee3c443f9dc1
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Building element part"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.buildingElementPart"
+msgstr "Partie d’élément de construction"
+
+# Source-Hash: f182ba292d47313e
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Building element proxy"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.buildingElementProxy"
+msgstr "Élément de construction générique"
+
+# Source-Hash: 57334ceb5159452b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Burner"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.burner"
+msgstr "Brûleur"
+
+# Source-Hash: 47140c826dd101ac
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Cable carrier fitting"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.cableCarrierFitting"
+msgstr "Raccord de chemin de câbles"
+
+# Source-Hash: fc4d9574f96cae1e
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Cable carrier segment"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.cableCarrierSegment"
+msgstr "Tronçon de chemin de câbles"
+
+# Source-Hash: fafead1f7ae453bb
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Cable fitting"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.cableFitting"
+msgstr "Raccord de câble"
+
+# Source-Hash: 41210551d8a99e5b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Cable segment"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.cableSegment"
+msgstr "Tronçon de câble"
+
+# Source-Hash: 731ab4e1f681c73a
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Chiller"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.chiller"
+msgstr "Groupe froid"
+
+# Source-Hash: 95169058fec6db14
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Chimney"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.chimney"
+msgstr "Cheminée"
+
+# Source-Hash: 057da64c0b4e6336
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Civil element"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.civilElement"
+msgstr "Élément de génie civil"
+
+# Source-Hash: e4103679ee4225b3
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Coil"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.coil"
+msgstr "Batterie"
+
+# Source-Hash: 3530ac1f4046cd22
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Column"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.column"
+msgstr "Poteau"
+
+# Source-Hash: 0017e1f73b6f6fcb
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Communications appliance"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.communicationsAppliance"
+msgstr "Appareil de communication"
+
+# Source-Hash: dc4da0617916895f
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Compressor"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.compressor"
+msgstr "Compresseur"
+
+# Source-Hash: a3804c4f5e6aefbc
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Condenser"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.condenser"
+msgstr "Condenseur"
+
+# Source-Hash: aef824d6fd372909
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Controller"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.controller"
+msgstr "Régulateur"
+
+# Source-Hash: e429f7b00050497a
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Cooled beam"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.cooledBeam"
+msgstr "Poutre froide"
+
+# Source-Hash: e3ce000c13d5fad5
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Cooling tower"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.coolingTower"
+msgstr "Tour de refroidissement"
+
+# Source-Hash: e230c7d79e4e534d
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Course"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.course"
+msgstr "Couche"
+
+# Source-Hash: 75168c15633cbad3
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Covering"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.covering"
+msgstr "Revêtement"
+
+# Source-Hash: 9736e0a78294e68d
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Curtain wall"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.curtainWall"
+msgstr "Mur-rideau"
+
+# Source-Hash: 53f224e2828d5ab7
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Damper"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.damper"
+msgstr "Registre"
+
+# Source-Hash: 983817442eccaf27
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Deep foundation"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.deepFoundation"
+msgstr "Fondation profonde"
+
+# Source-Hash: 0bfbde450dfa6176
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Discrete accessory"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.discreteAccessory"
+msgstr "Accessoire discret"
+
+# Source-Hash: 818322c90afe5db1
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Distribution chamber element"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.distributionChamberElement"
+msgstr "Élément de chambre de distribution"
+
+# Source-Hash: fe176f4f068c0ff8
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Distribution control element"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.distributionControlElement"
+msgstr "Élément de contrôle de distribution"
+
+# Source-Hash: 57187e2a9cc3ef7e
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Distribution flow element"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.distributionFlowElement"
+msgstr "Élément de flux de distribution"
+
+# Source-Hash: 787e10f5db16904e
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Door"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.door"
+msgstr "Porte"
+
+# Source-Hash: 343bba15181f52e1
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Duct fitting"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.ductFitting"
+msgstr "Raccord de gaine"
+
+# Source-Hash: 4ba2e1ff3a6fdb33
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Duct segment"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.ductSegment"
+msgstr "Tronçon de gaine"
+
+# Source-Hash: 770d056ce17c7967
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Duct silencer"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.ductSilencer"
+msgstr "Silencieux de gaine"
+
+# Source-Hash: fa6fa56c7b6bd26c
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Earthworks cut"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.earthworksCut"
+msgstr "Déblai"
+
+# Source-Hash: 9259a911477428bc
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Earthworks fill"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.earthworksFill"
+msgstr "Remblai"
+
+# Source-Hash: b7cf576a5fd3d172
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Electric appliance"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.electricAppliance"
+msgstr "Appareil électrique"
+
+# Source-Hash: 9e8334ce586eca91
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Electric distribution board"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.electricDistributionBoard"
+msgstr "Tableau électrique"
+
+# Source-Hash: aad63fdca9ef4436
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Electric flow storage device"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.electricFlowStorageDevice"
+msgstr "Stockage d’énergie électrique"
+
+# Source-Hash: c617aa01107e5d08
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Electric generator"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.electricGenerator"
+msgstr "Générateur électrique"
+
+# Source-Hash: 10b46849f9a83d64
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Electric motor"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.electricMotor"
+msgstr "Moteur électrique"
+
+# Source-Hash: 07c8fa3117c55198
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Electric time control"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.electricTimeControl"
+msgstr "Minuterie électrique"
+
+# Source-Hash: 1b98747347e549fc
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Energy conversion device"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.energyConversionDevice"
+msgstr "Dispositif de conversion d’énergie"
+
+# Source-Hash: 009991d2aeeb22f2
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Engine"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.engine"
+msgstr "Moteur thermique"
+
+# Source-Hash: 8e01080246b963ec
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Evaporative cooler"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.evaporativeCooler"
+msgstr "Refroidisseur évaporatif"
+
+# Source-Hash: 213903e11f7ea491
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Evaporator"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.evaporator"
+msgstr "Évaporateur"
+
+# Source-Hash: 0ef19959ee933a66
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Fan"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.fan"
+msgstr "Ventilateur"
+
+# Source-Hash: bb2b5ea78bf6a570
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Fastener"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.fastener"
+msgstr "Fixation"
+
+# Source-Hash: 806fd7d0fadddfcd
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Filter"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.filter"
+msgstr "Filtre"
+
+# Source-Hash: 5c45c3657d8a4b67
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Fire suppression terminal"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.fireSuppressionTerminal"
+msgstr "Terminal d’extinction"
+
+# Source-Hash: 7a747b3d284a7c30
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Flow controller"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.flowController"
+msgstr "Régulateur de débit"
+
+# Source-Hash: 4f3bd006a37c8823
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Flow fitting"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.flowFitting"
+msgstr "Raccord de flux"
+
+# Source-Hash: 388104a6c13f6fa6
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Flow instrument"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.flowInstrument"
+msgstr "Instrument de mesure de flux"
+
+# Source-Hash: 74ddf27b9195aa49
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Flow meter"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.flowMeter"
+msgstr "Débitmètre"
+
+# Source-Hash: d158f5f01282ff81
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Flow moving device"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.flowMovingDevice"
+msgstr "Dispositif de mise en mouvement"
+
+# Source-Hash: 2818825423d83ac8
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Flow segment"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.flowSegment"
+msgstr "Tronçon de flux"
+
+# Source-Hash: 6f948dabff0fd4f5
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Flow storage device"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.flowStorageDevice"
+msgstr "Dispositif de stockage de flux"
+
+# Source-Hash: 9b26289cebdb3dd0
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Flow terminal"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.flowTerminal"
+msgstr "Terminal de flux"
+
+# Source-Hash: 67061201abbf6f53
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Flow treatment device"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.flowTreatmentDevice"
+msgstr "Dispositif de traitement de flux"
+
+# Source-Hash: 874e0f0ae5a23e93
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Footing"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.footing"
+msgstr "Semelle"
+
+# Source-Hash: 69545f96ab708468
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Furnishing element"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.furnishingElement"
+msgstr "Élément de mobilier"
+
+# Source-Hash: ed68e72f5353712b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Furniture"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.furniture"
+msgstr "Meuble"
+
+# Source-Hash: 64c4687beabf36ba
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Geographic element"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.geographicElement"
+msgstr "Élément géographique"
+
+# Source-Hash: 47586df683fc89e7
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Heat exchanger"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.heatExchanger"
+msgstr "Échangeur de chaleur"
+
+# Source-Hash: 4e7e9074bca4292a
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Humidifier"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.humidifier"
+msgstr "Humidificateur"
+
+# Source-Hash: 147a9bc22f77215b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Interceptor"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.interceptor"
+msgstr "Séparateur"
+
+# Source-Hash: a90c82617189ee4d
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Junction box"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.junctionBox"
+msgstr "Boîte de jonction"
+
+# Source-Hash: ce83b98f93761ed3
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Kerb"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.kerb"
+msgstr "Bordure"
+
+# Source-Hash: 7c9b12b09d3bccdd
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Lamp"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.lamp"
+msgstr "Lampe"
+
+# Source-Hash: 6655b299b9b3d698
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Light fixture"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.lightFixture"
+msgstr "Luminaire"
+
+# Source-Hash: a44f296f4bf02905
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Liquid terminal"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.liquidTerminal"
+msgstr "Terminal de liquide"
+
+# Source-Hash: 87c8a327f3ae0bcc
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Mechanical fastener"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.mechanicalFastener"
+msgstr "Fixation mécanique"
+
+# Source-Hash: 3fd576547f5e29f9
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Medical device"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.medicalDevice"
+msgstr "Dispositif médical"
+
+# Source-Hash: d6d9c22c28ce8657
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Member"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.member"
+msgstr "Barre"
+
+# Source-Hash: b9fc97e1440e94b1
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Mobile telecommunications appliance"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.mobileTelecommunicationsAppliance"
+msgstr "Appareil de télécommunication mobile"
+
+# Source-Hash: 13fd43fba12ba4d9
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Motor connection"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.motorConnection"
+msgstr "Raccordement de moteur"
+
+# Source-Hash: 33bea575c7da6180
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Opening element"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.openingElement"
+msgstr "Élément d’ouverture"
+
+# Source-Hash: fb3f44576d5ff82e
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Outlet"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.outlet"
+msgstr "Prise"
+
+# Source-Hash: 14f4383afb65f81d
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Pavement"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.pavement"
+msgstr "Chaussée"
+
+# Source-Hash: 3ea36cb02404e85b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Pile"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.pile"
+msgstr "Pieu"
+
+# Source-Hash: 9686313389202ecd
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Pipe fitting"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.pipeFitting"
+msgstr "Raccord de tuyauterie"
+
+# Source-Hash: a975197a5c5bdf1d
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Pipe segment"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.pipeSegment"
+msgstr "Tronçon de tuyauterie"
+
+# Source-Hash: 244d8513c40c8de8
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Plate"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.plate"
+msgstr "Plaque"
+
+# Source-Hash: 447546b7d674f51e
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Protective device"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.protectiveDevice"
+msgstr "Dispositif de protection"
+
+# Source-Hash: 673a4b39b1c1e18b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Protective device tripping unit"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.protectiveDeviceTrippingUnit"
+msgstr "Déclencheur de protection"
+
+# Source-Hash: 9c062373b09f4fc5
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Pump"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.pump"
+msgstr "Pompe"
+
+# Source-Hash: 240ed9c77627b9a1
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Railing"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.railing"
+msgstr "Garde-corps"
+
+# Source-Hash: 7da6d25dcae5fbc1
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Ramp"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.ramp"
+msgstr "Rampe"
+
+# Source-Hash: 7dffb2906149b43f
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Ramp flight"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.rampFlight"
+msgstr "Volée de rampe"
+
+# Source-Hash: 4d2a36d918fb318b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Reinforcing bar"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.reinforcingBar"
+msgstr "Barre d’armature"
+
+# Source-Hash: 186301be2ffccce5
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Reinforcing mesh"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.reinforcingMesh"
+msgstr "Treillis d’armature"
+
+# Source-Hash: f5f730969df63d1d
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Roof"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.roof"
+msgstr "Toiture"
+
+# Source-Hash: 94f40df7ddba35e3
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Sanitary terminal"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.sanitaryTerminal"
+msgstr "Appareil sanitaire"
+
+# Source-Hash: f766ed032aecc4c8
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Sensor"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.sensor"
+msgstr "Capteur"
+
+# Source-Hash: de7365111fb2fae7
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Shading device"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.shadingDevice"
+msgstr "Dispositif d’ombrage"
+
+# Source-Hash: bb0e814fba3dbe5b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Sign"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.sign"
+msgstr "Panneau"
+
+# Source-Hash: 77b06095c13308a0
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Signal"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.signal"
+msgstr "Signal"
+
+# Source-Hash: 8775bc8dc9593964
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Slab"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.slab"
+msgstr "Dalle"
+
+# Source-Hash: 4ebf87e3cd89879b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Solar device"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.solarDevice"
+msgstr "Dispositif solaire"
+
+# Source-Hash: 1d1d823aaa0c829b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Space heater"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.spaceHeater"
+msgstr "Radiateur"
+
+# Source-Hash: f4ea70a3cf75785b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Stack terminal"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.stackTerminal"
+msgstr "Terminal de colonne"
+
+# Source-Hash: 53d7084bc41c1ad6
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Stair"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.stair"
+msgstr "Escalier"
+
+# Source-Hash: 50525d2f9100e0ce
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Stair flight"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.stairFlight"
+msgstr "Volée d’escalier"
+
+# Source-Hash: 584c08ffb4035f6e
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Switching device"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.switchingDevice"
+msgstr "Appareil de commutation"
+
+# Source-Hash: 2fc25d427daa7cb3
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "System furniture element"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.systemFurnitureElement"
+msgstr "Élément de mobilier système"
+
+# Source-Hash: cea12325bcd7df8a
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Tank"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.tank"
+msgstr "Réservoir"
+
+# Source-Hash: 7b29b811e0cce236
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Tendon"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.tendon"
+msgstr "Câble de précontrainte"
+
+# Source-Hash: 7f51faece2532968
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Tendon anchor"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.tendonAnchor"
+msgstr "Ancrage de précontrainte"
+
+# Source-Hash: e06459bfac7192ff
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Transformer"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.transformer"
+msgstr "Transformateur"
+
+# Source-Hash: 508a96f5e2ef7f63
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Transport element"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.transportElement"
+msgstr "Élément de transport"
+
+# Source-Hash: 1de010bbd3025cec
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Tube bundle"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.tubeBundle"
+msgstr "Faisceau de tubes"
+
+# Source-Hash: 69bbd01a4e54f21f
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Unitary control element"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.unitaryControlElement"
+msgstr "Élément de commande unitaire"
+
+# Source-Hash: ece6b78ed0d815cb
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Unitary equipment"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.unitaryEquipment"
+msgstr "Équipement unitaire"
+
+# Source-Hash: 9ef8a57ac88a1b35
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Valve"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.valve"
+msgstr "Vanne"
+
+# Source-Hash: 15d698f734a3ae48
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Vehicle"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.vehicle"
+msgstr "Véhicule"
+
+# Source-Hash: 09618ca47efe348e
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Vibration isolator"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.vibrationIsolator"
+msgstr "Isolateur de vibrations"
+
+# Source-Hash: 2210e5ee50b74dc9
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Wall"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.wall"
+msgstr "Mur"
+
+# Source-Hash: 2d692e664bc11e6b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Waste terminal"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.wasteTerminal"
+msgstr "Terminal d’évacuation"
+
+# Source-Hash: aa3c35ed33e181e5
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Window"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.class.window"
+msgstr "Fenêtre"
+
+# Source-Hash: 1ed985052874ab93
+# Review: required
+# English: "Element"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.element.label"
+msgstr "Élément"
+
+# Source-Hash: 125be9849a3cc635
+# Review: required
+# English: "Element type"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.elementType.label"
+msgstr "Type d’élément"
+
 # Source-Hash: d0afa386e65cd3a4
 # Review: required
 # AI-Provider: claude-code
@@ -27390,6 +29910,28 @@ msgstr "Supprimer la descente"
 msgid "node.gutter.label"
 msgstr "Gouttière"
 
+# Source-Hash: 46367a7a5f34ea3f
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "A planted hedge along a line, freshly clipped or left to grow."
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.hedge.description"
+msgstr "Une haie plantée le long d’une ligne, fraîchement taillée ou laissée libre."
+
+# Source-Hash: 71b0dcd154aa1922
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Hedge"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.hedge.label"
+msgstr "Haie"
+
 # Source-Hash: 387082cd5f118bed
 # Review: required
 # AI-Provider: claude-code
@@ -27594,6 +30136,14 @@ msgstr "Actions"
 msgid "node.item.panel.delete"
 msgstr "Supprimer"
 
+# Source-Hash: 99ac4d03c3061f3a
+# Review: required
+# English: "Depth"
+#: packages/nodes/src/item/panel.tsx
+#, fuzzy
+msgid "node.item.panel.depth"
+msgstr "Profondeur"
+
 # Source-Hash: 12df69f42beb0643
 # Review: required
 # AI-Provider: claude-code
@@ -27614,15 +30164,21 @@ msgstr "Dimensions"
 msgid "node.item.panel.duplicate"
 msgstr "Dupliquer"
 
-# Source-Hash: 6e68b62d2aa611a4
+# Source-Hash: 646ef0fbcbc58edf
 # Review: required
-# AI-Provider: claude-code
-# AI-Model: claude-opus-5-5
-# English: "Info"
+# English: "Height"
 #: packages/nodes/src/item/panel.tsx
 #, fuzzy
-msgid "node.item.panel.info"
-msgstr "Info"
+msgid "node.item.panel.height"
+msgstr "Hauteur"
+
+# Source-Hash: dc3956e0e71aa5dc
+# Review: required
+# English: "Lock Aspect Ratio"
+#: packages/nodes/src/item/panel.tsx
+#, fuzzy
+msgid "node.item.panel.lockAspectRatio"
+msgstr "Verrouiller les proportions"
 
 # Source-Hash: bd02c614454fbd2b
 # Review: required
@@ -27704,6 +30260,14 @@ msgstr "échelle"
 msgid "node.item.panel.uniformScale"
 msgstr "Échelle uniforme"
 
+# Source-Hash: 3a0ccd6c46877a87
+# Review: required
+# English: "Width"
+#: packages/nodes/src/item/panel.tsx
+#, fuzzy
+msgid "node.item.panel.width"
+msgstr "Largeur"
+
 # Source-Hash: 4b8d7e52013d1691
 # Review: required
 # AI-Provider: claude-code
@@ -27713,6 +30277,515 @@ msgstr "Échelle uniforme"
 #, fuzzy
 msgid "node.item.panel.xyz"
 msgstr "XYZ"
+
+# Source-Hash: 797ef27cad809a5f
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "The lawn changed during this stroke. Start a new stroke on the updated lawn."
+#: packages/nodes/src/lawn/brush-controller.ts
+#, fuzzy
+msgid "node.lawn.brush.changed"
+msgstr "La pelouse a changé pendant ce trait. Commencez un nouveau trait sur la pelouse mise à jour."
+
+# Source-Hash: 26325f7340e0ca39
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Choose a flower species and a positive flower density before painting more flowers."
+#: packages/nodes/src/lawn/brush-controller.ts
+#, fuzzy
+msgid "node.lawn.brush.chooseFlowers"
+msgstr "Choisissez une espèce de fleur et une densité de fleurs supérieure à zéro avant de peindre davantage de fleurs."
+
+# Source-Hash: 4cce5a1d5e845da1
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "No lawn ground remains here. Check the outline and ground owners before painting."
+#: packages/nodes/src/lawn/brush-controller.ts
+#, fuzzy
+msgid "node.lawn.brush.empty"
+msgstr "Il ne reste ici aucun sol pour la pelouse. Vérifiez le contour et les éléments propriétaires du sol avant de peindre."
+
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# Source-Hash: 80df656944cd7995
+# Review: required
+# English: "This lawn’s {pointBudget}-point budget is full. Remove older strokes to paint again."
+#: packages/nodes/src/lawn/brush-controller.ts
+#, fuzzy
+msgid "node.lawn.brush.full"
+msgstr "La limite de {pointBudget} points de cette pelouse est atteinte. Supprimez des traits plus anciens pour peindre à nouveau."
+
+# Source-Hash: 52b4f4e833a09451
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "This stroke has invalid coordinates or settings. Check the brush settings and try again."
+#: packages/nodes/src/lawn/brush-controller.ts
+#, fuzzy
+msgid "node.lawn.brush.invalid"
+msgstr "Ce trait comporte des coordonnées ou des réglages invalides. Vérifiez les réglages du pinceau et réessayez."
+
+# AI-Model: gpt-6.1-sol
+# AI-Provider: openai-codex
+# Source-Hash: 8ccb2ae038ac3038
+# Review: required
+# English: "Near this lawn’s {pointBudget}-point budget. Remove older strokes to make room."
+#: packages/nodes/src/lawn/brush-controller.ts
+#, fuzzy
+msgid "node.lawn.brush.nearBudget"
+msgstr "Cette pelouse approche de sa limite de {pointBudget} points. Supprimez des traits plus anciens pour faire de la place."
+
+# Source-Hash: c63c0e423c01c95d
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "This lawn has no owning Site. Restore its Site before painting."
+#: packages/nodes/src/lawn/brush-controller.ts
+#, fuzzy
+msgid "node.lawn.brush.noSite"
+msgstr "Cette pelouse n’appartient à aucun site. Rétablissez son site avant de peindre."
+
+# Source-Hash: 91e881b9f3a853e5
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Start inside one lawn area. Overlapping lawns must be edited separately."
+#: packages/nodes/src/lawn/brush-controller.ts
+#, fuzzy
+msgid "node.lawn.brush.target"
+msgstr "Commencez à l’intérieur d’une seule zone de pelouse. Les pelouses qui se chevauchent doivent être modifiées séparément."
+
+# Source-Hash: edf490b8154ebcb1
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "This lawn exceeds the terrain detail budget. Reduce its outline or simplify the terrain before painting."
+#: packages/nodes/src/lawn/brush-controller.ts
+#, fuzzy
+msgid "node.lawn.brush.terrainBudget"
+msgstr "Cette pelouse dépasse le budget de détail du terrain. Réduisez son contour ou simplifiez le terrain avant de peindre."
+
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# Source-Hash: c44267646572171d
+# Review: required
+# English: "Lawn work budget reached (32M stroke visits / 250k cells). Use fewer points or a smaller lawn."
+#: packages/nodes/src/lawn/brush-controller.ts
+#, fuzzy
+msgid "node.lawn.brush.workBudget"
+msgstr "Limite de calcul atteinte (32 M de visites de traits / 250 k cellules). Utilisez moins de points ou une pelouse plus petite."
+
+# Source-Hash: 38235a44d8b30ac5
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "An editable lawn on Site ground, with mown or rough grass and optional flowers."
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.lawn.description"
+msgstr "Une pelouse modifiable sur le sol du site, avec de l’herbe tondue ou haute et des fleurs en option."
+
+# Source-Hash: 5d2a812946009ea6
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "This lawn cannot be placed here. Check the outline, area and available ground."
+#: packages/nodes/src/lawn/draft.ts
+#, fuzzy
+msgid "node.lawn.draft.invalid"
+msgstr "Cette pelouse ne peut pas être placée ici. Vérifiez le contour, la superficie et le sol disponible."
+
+# Source-Hash: 0ead3ce536fea415
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "The outline is full. Press Enter to finish, or Backspace to revise it."
+#: packages/nodes/src/lawn/draft.ts
+#, fuzzy
+msgid "node.lawn.draft.maxPoints"
+msgstr "Le contour a atteint sa limite de points. Appuyez sur Entrée pour terminer ou sur Retour arrière pour le modifier."
+
+# Source-Hash: 8222eb8305d57db5
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Add at least three outline points."
+#: packages/nodes/src/lawn/draft.ts
+#, fuzzy
+msgid "node.lawn.draft.minPoints"
+msgstr "Ajoutez au moins trois points de contour."
+
+# Source-Hash: 8f724518123dd698
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Bare ground"
+#: packages/nodes/src/lawn/definition.edit.ts
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.effect.bare"
+msgstr "Sol nu"
+
+# Source-Hash: dfdfbe610c921616
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Fewer flowers"
+#: packages/nodes/src/lawn/definition.edit.ts
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.effect.fewerFlowers"
+msgstr "Moins de fleurs"
+
+# Source-Hash: e1081f8abaca4bd5
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Restore grass"
+#: packages/nodes/src/lawn/definition.edit.ts
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.effect.grass"
+msgstr "Rétablir l’herbe"
+
+# Source-Hash: edc73f47f9a3cdf5
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "More flowers"
+#: packages/nodes/src/lawn/definition.edit.ts
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.effect.moreFlowers"
+msgstr "Plus de fleurs"
+
+# Source-Hash: 0ee46558a6b3a8e2
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Shorter grass"
+#: packages/nodes/src/lawn/definition.edit.ts
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.effect.shorter"
+msgstr "Herbe plus courte"
+
+# Source-Hash: 9b4e00fd6d84a18a
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Taller grass"
+#: packages/nodes/src/lawn/definition.edit.ts
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.effect.taller"
+msgstr "Herbe plus haute"
+
+# Source-Hash: 4838fa70c9dc96f2
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Clover"
+#: packages/nodes/src/lawn/definition.edit.ts
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.flower.clover"
+msgstr "Trèfle"
+
+# Source-Hash: d75c15627eeeffbc
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Daisy"
+#: packages/nodes/src/lawn/definition.edit.ts
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.flower.daisy"
+msgstr "Pâquerette"
+
+# Source-Hash: dcfaba29a5b5fed9
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Yarrow"
+#: packages/nodes/src/lawn/definition.edit.ts
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.flower.yarrow"
+msgstr "Achillée millefeuille"
+
+# Source-Hash: 7e1339c4b845d886
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Add flower species"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.flowers.add"
+msgstr "Ajouter une espèce de fleur"
+
+# Source-Hash: 7f0aeaa21a4db5dd
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Flower color"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.flowers.color"
+msgstr "Couleur des fleurs"
+
+# Source-Hash: 4aed265a219ce316
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Custom flower color"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.flowers.customColor"
+msgstr "Couleur personnalisée des fleurs"
+
+# Source-Hash: f1d7f1165c117232
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Choose up to three species and a positive flower density. Flowers are off until you choose them; winter has no blooms."
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.flowers.help"
+msgstr "Choisissez jusqu’à trois espèces et une densité de fleurs supérieure à zéro. Les fleurs restent désactivées tant que vous ne les avez pas choisies ; il n’y a pas de floraison en hiver."
+
+# Source-Hash: 9b66e76a5d117c67
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Flower mix"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.flowers.mix"
+msgstr "Mélange de fleurs"
+
+# Source-Hash: 95267ae7a8f281d5
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Remove species"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.flowers.remove"
+msgstr "Supprimer l’espèce"
+
+# Source-Hash: e3f4676ea89ca3a3
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Relative share"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.flowers.share"
+msgstr "Proportion relative"
+
+# Source-Hash: 155c313d644b5d3f
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Species"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.flowers.species"
+msgstr "Espèce"
+
+# Source-Hash: 6f3d67fb06a78225
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Lawn"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.lawn.label"
+msgstr "Pelouse"
+
+# Source-Hash: 0af6e13274516304
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Flower heads per square meter"
+#: packages/nodes/src/lawn/definition.edit.ts
+#, fuzzy
+msgid "node.lawn.parameters.flowerDensity"
+msgstr "Têtes florales par mètre carré"
+
+# Source-Hash: ff74f2c8fc64aa3a
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Season"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.parameters.season"
+msgstr "Saison"
+
+# Source-Hash: d181c54ad41c5858
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Autumn"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.season.autumn"
+msgstr "Automne"
+
+# Source-Hash: 36a83e12c87eb96a
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Spring"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.season.spring"
+msgstr "Printemps"
+
+# Source-Hash: 0ccbd59008f8e62c
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Summer"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.season.summer"
+msgstr "Été"
+
+# Source-Hash: 9da21b5019bd861a
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Winter"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.season.winter"
+msgstr "Hiver"
+
+# Source-Hash: b8cb8406230fb19a
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Remove stroke"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.strokes.remove"
+msgstr "Supprimer le trait"
+
+# Source-Hash: ef04d2ea78c1dfe4
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Brush strokes"
+#: packages/nodes/src/lawn/parametrics-flowers.tsx
+#, fuzzy
+msgid "node.lawn.strokes.title"
+msgstr "Traits de pinceau"
+
+# Source-Hash: 9659377b49ba0d79
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Draw area"
+#: packages/nodes/src/lawn/definition.edit.ts
+#, fuzzy
+msgid "node.lawn.tool.area"
+msgstr "Dessiner une zone"
+
+# Source-Hash: 1a38e9b342b83677
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Brush lawn"
+#: packages/nodes/src/lawn/definition.edit.ts
+#, fuzzy
+msgid "node.lawn.tool.brush"
+msgstr "Peindre la pelouse"
+
+# Source-Hash: be07125731528d14
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Brush effect"
+#: packages/nodes/src/lawn/definition.edit.ts
+#, fuzzy
+msgid "node.lawn.tool.effect"
+msgstr "Effet du pinceau"
+
+# Source-Hash: fd620884179c3891
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Keep lawn mix"
+#: packages/nodes/src/lawn/definition.edit.ts
+#, fuzzy
+msgid "node.lawn.tool.existingMix"
+msgstr "Conserver le mélange de la pelouse"
+
+# Source-Hash: 37913b64ebb2d275
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Uses this lawn’s species and density. Configure flowers in the inspector first."
+#: packages/nodes/src/lawn/definition.edit.ts
+#, fuzzy
+msgid "node.lawn.tool.existingMixHelp"
+msgstr "Utilise les espèces et la densité de cette pelouse. Configurez d’abord les fleurs dans l’inspecteur."
+
+# Source-Hash: f0eeadd3db22cad3
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Flower species"
+#: packages/nodes/src/lawn/definition.edit.ts
+#, fuzzy
+msgid "node.lawn.tool.flowerSpecies"
+msgstr "Espèce de fleur"
+
+# Source-Hash: 4aca8a0d9a69fcbb
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Lawn tool"
+#: packages/nodes/src/lawn/definition.edit.ts
+#, fuzzy
+msgid "node.lawn.tool.mode"
+msgstr "Outil pelouse"
+
+# Source-Hash: 6aacbdce0ae7d3c0
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Brush radius"
+#: packages/nodes/src/lawn/definition.edit.ts
+#, fuzzy
+msgid "node.lawn.tool.radius"
+msgstr "Rayon du pinceau"
+
+# Source-Hash: e4bd32c922e7d5df
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Replaces the lawn’s flower mix with this species when the stroke is committed."
+#: packages/nodes/src/lawn/definition.edit.ts
+#, fuzzy
+msgid "node.lawn.tool.replaceMix"
+msgstr "Remplace le mélange de fleurs de la pelouse par cette espèce lorsque le trait est validé."
+
+# Source-Hash: 09f612f006a9af29
+# Review: required
+# AI-Provider: openai-codex
+# AI-Model: gpt-6.1-sol
+# English: "Brush strength"
+#: packages/nodes/src/lawn/definition.edit.ts
+#, fuzzy
+msgid "node.lawn.tool.strength"
+msgstr "Intensité du pinceau"
 
 # Source-Hash: a9e2d7b215696e2a
 # Review: required
@@ -28477,6 +31550,292 @@ msgstr "Siphon {diameter}\""
 msgid "node.pipeTrap.tool.rTRotate"
 msgstr "R/T pivoter"
 
+# Source-Hash: 8332ab41e22958f1
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Area"
+#: packages/nodes/src/planting/area-control.tsx
+#, fuzzy
+msgid "node.planting.area.label"
+msgstr "Surface"
+
+# Source-Hash: 2eb202d82486a2ea
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "This area would put the outline outside the supported Site bounds."
+#: packages/nodes/src/planting/area-control.tsx
+#, fuzzy
+msgid "node.planting.area.outsideSite"
+msgstr "Cette surface placerait le contour hors des limites admises du terrain."
+
+# Source-Hash: 3ffcba4a89842257
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "An organic bed of layered plants, with soil or mulch and optional edging."
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.planting.description"
+msgstr "Un massif organique de plantes étagées, sur terre ou paillis, avec bordure en option."
+
+# Source-Hash: 985dadd009185cae
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Planting bed"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.planting.label"
+msgstr "Massif"
+
+# Source-Hash: 4d58f6ce90b44de9
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Add plant"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.add"
+msgstr "Ajouter une plante"
+
+# Source-Hash: 7f0aeaa21a4db5dd
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Flower color"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.flowerColour"
+msgstr "Couleur des fleurs"
+
+# Source-Hash: df1490f97b2a8ed3
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Flowers"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.flowers"
+msgstr "Fleurs"
+
+# Source-Hash: a812fbea83a50111
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Habit"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.habit"
+msgstr "Port"
+
+# Source-Hash: 5a0034bbb698f3cf
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Ball"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.habit.ball"
+msgstr "Boule"
+
+# Source-Hash: e653669adc447902
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Carpet"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.habit.carpet"
+msgstr "Tapis"
+
+# Source-Hash: 7f6812f905ca4912
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Mound"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.habit.mound"
+msgstr "Coussin"
+
+# Source-Hash: da5fad5e1ca95cc0
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Spike"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.habit.spike"
+msgstr "Épi"
+
+# Source-Hash: f1513585eb49da6c
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Tuft"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.habit.tuft"
+msgstr "Touffe"
+
+# Source-Hash: 646ef0fbcbc58edf
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Height"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.height"
+msgstr "Hauteur"
+
+# Source-Hash: 3a1d9a5d3f1a9f45
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "One to eight plant types. Back is away from the seen side (+Z); edge is nearest it. Spread is the mature width; spacing and relative share control the mix."
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.help"
+msgstr "Une à huit sortes de plantes. L’arrière est à l’opposé du côté vu (+Z) ; la bordure en est la plus proche. L’étalement est la largeur adulte ; l’espacement et la part relative règlent le mélange."
+
+# Source-Hash: d7ee1cefa20d0e32
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Layer"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.layer"
+msgstr "Strate"
+
+# Source-Hash: 7ceade8f25b58fe9
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Back"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.layer.back"
+msgstr "Arrière"
+
+# Source-Hash: fd827b3002a47b84
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Edge"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.layer.edge"
+msgstr "Bordure"
+
+# Source-Hash: 23f876845c5fdc93
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Middle"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.layer.mid"
+msgstr "Milieu"
+
+# Source-Hash: 7464eb69b02c406f
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Leaf color"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.leafColour"
+msgstr "Couleur des feuilles"
+
+# Source-Hash: e29c1c7319695de8
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Plant {number}"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.plant"
+msgstr "Plante {number}"
+
+# Source-Hash: cba96f4ea5bb84e6
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Remove plant"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.remove"
+msgstr "Retirer la plante"
+
+# Source-Hash: e3f4676ea89ca3a3
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Relative share"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.share"
+msgstr "Part relative"
+
+# Source-Hash: e4698e83d02beb6c
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Spacing"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.spacing"
+msgstr "Espacement"
+
+# Source-Hash: 324677a79ab15e22
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Spread"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.spread"
+msgstr "Étalement"
+
+# Source-Hash: 687b54aac7170f4b
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Plants"
+#: packages/nodes/src/planting/plants-panel.tsx
+#, fuzzy
+msgid "node.planting.plants.title"
+msgstr "Plantes"
+
 # Source-Hash: 0efe82436b915f6d
 # Review: required
 # AI-Provider: claude-code
@@ -28686,6 +32045,198 @@ msgstr "Style"
 #, fuzzy
 msgid "node.ridgeVent.panel.width"
 msgstr "Largeur"
+
+# Source-Hash: 89aaf604a6ef4d34
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "A robot standing in the building: what it is, where it stands and its rest pose."
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.robot.description"
+msgstr "Un robot dans le bâtiment : ce qu’il est, où il se trouve et sa pose de repos."
+
+# Source-Hash: c582ade268ade208
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Robot"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.robot.label"
+msgstr "Robot"
+
+# Source-Hash: aa6d82bdb3cc1d9a
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Actions"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.actions"
+msgstr "Actions"
+
+# Source-Hash: 4a8dfce3f278257b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Catalog"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.catalog"
+msgstr "Catalogue"
+
+# Source-Hash: b26de372b4b0eaac
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Delete"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.delete"
+msgstr "Supprimer"
+
+# Source-Hash: 34dc96fe77a31e51
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Duplicate"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.duplicate"
+msgstr "Dupliquer"
+
+# Source-Hash: 7193d0d8d6909ab3
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Embodiment"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.embodiment"
+msgstr "Modèle de robot"
+
+# Source-Hash: 55882b2fc9f7b268
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Entry"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.entry"
+msgstr "Entrée"
+
+# Source-Hash: ea86cff529811e72
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Facing"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.facing"
+msgstr "Orientation"
+
+# Source-Hash: bd02c614454fbd2b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Move"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.move"
+msgstr "Déplacer"
+
+# Source-Hash: fd761257c9afd10b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "No joint to pose."
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.noJoints"
+msgstr "Aucune articulation à poser."
+
+# Source-Hash: 9da0cbfad144d737
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Position"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.position"
+msgstr "Position"
+
+# Source-Hash: e89f87a9f3f51c89
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Reset pose"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.resetPose"
+msgstr "Réinitialiser la pose"
+
+# Source-Hash: 71d7a3adfa4b1e3b
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Rest pose"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.restPose"
+msgstr "Pose de repos"
+
+# Source-Hash: c582ade268ade208
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Robot"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.robot"
+msgstr "Robot"
+
+# Source-Hash: c0f3351d71f2d704
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "What it is"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.robotSection"
+msgstr "Ce que c’est"
+
+# Source-Hash: fefc9b1cfb26b5a8
+# Review: required
+# AI-Provider: claude-code
+# AI-Model: claude-opus-5-5
+# English: "Yaw"
+#: packages/nodes/src/robot/panel.tsx
+#, fuzzy
+msgid "node.robot.panel.yaw"
+msgstr "Lacet"
+
+# Source-Hash: 0df24275817d421b
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "A boulder or outcrop on the ground that can rise through floors."
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.rock.description"
+msgstr "Un bloc ou un affleurement posé sur le sol, qui peut traverser les planchers."
+
+# Source-Hash: d2a6d9070a13dcc5
+# Review: required
+# AI-Provider: anthropic
+# AI-Model: claude-opus-5-5
+# Review-Notes: Offline coding-assistant draft in architectural/editor context; no translation-provider call; fluent human review required.
+# English: "Rock"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.rock.label"
+msgstr "Rocher"
 
 # Source-Hash: c6d3976b4eb80586
 # Review: required
@@ -34901,6 +38452,62 @@ msgstr "Axe de trame de construction persistant avec bulles d’identification."
 msgid "node.structuralGrid.label"
 msgstr "Trame structurelle"
 
+# Source-Hash: 953a0fa0fa0cdd5a
+# Review: required
+# English: "A seeded garden tree, rooted on the Site ground."
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.tree.description"
+msgstr "Un arbre de jardin généré à partir d’une graine aléatoire, enraciné dans le sol du terrain."
+
+# Source-Hash: 32f9f40b4513e783
+# Review: required
+# English: "Tree"
+#: packages/nodes/src/i18n/definition-messages.ts
+#, fuzzy
+msgid "node.tree.label"
+msgstr "Arbre"
+
+# Source-Hash: e7e8803af151e5a7
+# Review: required
+# English: "Plant the trunk outside the building footprint."
+#: packages/nodes/src/tree/placement-message.ts
+#, fuzzy
+msgid "node.tree.placement.insideBuilding"
+msgstr "Plantez le tronc hors de l’emprise au sol du bâtiment."
+
+# Source-Hash: 0fc909bd43acb876
+# Review: required
+# English: "The tree cannot be planted here. Choose another ground position."
+#: packages/nodes/src/tree/placement-message.ts
+#, fuzzy
+msgid "node.tree.placement.invalid"
+msgstr "L’arbre ne peut pas être planté ici. Choisissez un autre emplacement au sol."
+
+# Source-Hash: d2bb985f38a13d39
+# Review: required
+# English: "Choose a Site before planting a tree."
+#: packages/nodes/src/tree/placement-message.ts
+#, fuzzy
+msgid "node.tree.placement.noSite"
+msgstr "Choisissez un terrain avant de planter un arbre."
+
+# Source-Hash: ee292fa43e81e186
+# Review: required
+# English: "This building transform cannot be used for tree placement."
+#: packages/nodes/src/tree/placement-message.ts
+#, fuzzy
+msgid "node.tree.placement.transform"
+msgstr "Cette transformation du bâtiment ne permet pas de placer un arbre."
+
+# Source-Hash: 324677a79ab15e22
+# Review: required
+# English: "Spread"
+#: packages/nodes/src/tree/spread-control.tsx
+#, fuzzy
+msgid "node.tree.spread.label"
+msgstr "Étalement"
+
 # Source-Hash: 36b714210f25c284
 # Review: required
 # AI-Provider: claude-code
@@ -39372,17 +42979,17 @@ msgstr "Visite : {state}"
 msgid "viewer.walkthrough.shutters"
 msgstr "Volets"
 
-# English: "Close"
 # Source-Hash: d7cf5045c01b2eb9
 # Review: required
+# English: "Close"
 #: packages/viewer/src/ui/components/walkthrough-touch-controls.tsx
 #, fuzzy
 msgid "viewer.walkthroughTouch.close"
 msgstr "Fermer"
 
-# English: "Crouch"
 # Source-Hash: f6bb8786828d83ab
 # Review: required
+# English: "Crouch"
 #: packages/viewer/src/ui/components/walkthrough-touch-controls.tsx
 #, fuzzy
 msgid "viewer.walkthroughTouch.crouch"

@@ -1,6 +1,9 @@
 import type { ComponentType } from 'react'
 import type { AnimationClip, BufferGeometry, Object3D, Ray } from 'three'
 import type { ZodObject, z } from 'zod'
+import type { JsonValue, PlainGeometryInput, PlainGeometryResult } from '../geometry/types'
+import type { MessageDescriptor } from '../i18n'
+import type { Frame } from '../procedural-items/spatial'
 import type { CutIntent } from '../schema/cut'
 import type { MaterialSchema, MaterialTarget } from '../schema/material'
 import type { AssetInput, ItemNode } from '../schema/nodes/item'
@@ -24,6 +27,8 @@ import type { CloneNodesIntoOptions, Subtree } from './subtree'
 // entire level) from registry dispatchers into pure builders.
 
 export type GeometryContext = {
+  /** Hosted dependents, independent of containment children. */
+  hosted?: (hostId: AnyNodeId) => readonly AnyNode[]
   /** Look up any node by ID. Returns undefined if the node doesn't exist. */
   resolve: <N = AnyNode>(id: AnyNodeId) => N | undefined
   /** Resolved children of this node (filters out unresolvable IDs). */
@@ -80,8 +85,8 @@ export type GeometryContext = {
   materials?: Record<SceneMaterialId, SceneMaterial>
   /** Opaque host/plugin context. Core never interprets extension values. */
   extensions?: Readonly<Record<string, unknown>>
-  /** Read-only scene snapshot for pure floor-plan builders that need to
-   *  inspect cross-kind spatial relationships such as connected ports. */
+  /** Read-only scene snapshot for pure floor-plan and export builders that need to
+   *  inspect cross-kind spatial relationships such as connected ports or terrain. */
   sceneNodes?: Readonly<Record<AnyNodeId, AnyNode>>
   /**
    * Optional view state — only populated for `def.floorplan` builders. The
@@ -93,6 +98,8 @@ export type GeometryContext = {
    */
   viewState?: {
     selected: boolean
+    /** The selected sub-target address (the viewer's `selectedSubId`) while this node is selected. */
+    selectedSubId?: string | null
     unit: 'metric' | 'imperial'
     /** Marquee or programmatic highlight — shows selected chrome without keyboard focus. */
     highlighted: boolean
@@ -415,16 +422,16 @@ export type ToolOptionChoice = {
   /** Value token, e.g. 'draw'. */
   value: string
   /** Button label. Sentence case. */
-  label: string
+  label: string | MessageDescriptor
   /** Helper line shown under the row while this choice is active. */
-  description?: string
+  description?: string | MessageDescriptor
 }
 
 export type ToolOption = {
   /** Stable row id within the kind, e.g. 'footprintSource'. */
   id: string
   /** Row label. Sentence case, e.g. 'Create from'. */
-  label: string
+  label: string | MessageDescriptor
   choices: readonly ToolOptionChoice[]
   /** Optional exact numeric entry instead of choice buttons. */
   input?: { min?: number; max?: number; step?: number; unit?: string }
@@ -533,6 +540,8 @@ export type FloorplanGeometry =
       children: FloorplanGeometry[]
       /** Optional transform applied to all children. Rotation in radians. */
       transform?: { translate?: FloorplanPoint; rotate?: number }
+      /** A sub-target address (`nodeId#placementId[/partId]`): a click inside selects it. */
+      subId?: string
       /** Opaque renderer/plugin metadata. Core never interprets these values. */
       metadata?: Readonly<Record<string, unknown>>
     }
@@ -1029,6 +1038,20 @@ export type Plugin = {
 
 // ─── NodeDefinition ──────────────────────────────────────────────────
 
+/**
+ * What `NodeDefinition.frame` reads, with the node it is called with. Both come from one view of
+ * the scene: the record given to `worldPose` with every parent link that exists only in a
+ * `children` array written into the child's `parentId`. When no link is missing (a loaded scene),
+ * that view is the given record itself, the same object. `nodeLevelFrame` passes the record as
+ * given. See wiki/architecture/frames.md.
+ */
+export type FrameContext = {
+  /** The scene being read, as above. Never a store. */
+  nodes: Readonly<Record<string, AnyNode>>
+  /** The node's parent in `nodes` (`nodes[node.parentId]`), or null at the root. */
+  parent: AnyNode | null
+}
+
 export type AnyNodeDefinition = NodeDefinition<ZodObject<any>>
 
 export type SurfaceRole =
@@ -1204,6 +1227,22 @@ export type NodeDefinition<S extends ZodObject<any>> = {
    * work (animations, named-mesh material poking).
    */
   geometry?: (node: z.infer<S>, ctx: GeometryContext) => Object3D
+  /** Optional plain-buffer worker implementing the document geometry request protocol. */
+  geometryWorker?: () => import('../document/worker').DocumentWorkerPort
+  /** Static asset adapter. Null leaves animated or unsupported assets on the renderer island. */
+  compiledAsset?: {
+    eligible: (node: z.infer<S>) => boolean
+    load: (
+      node: z.infer<S>,
+      ctx: GeometryContext,
+    ) => Promise<{ root: Object3D; release: () => void } | null>
+  }
+  /** Engine-owned rendering: pure buffer builder and a host-side dependency resolver. */
+  compiledGeometry?: {
+    createWorker?: () => import('../document/worker').DocumentWorkerPort
+    build: (input: PlainGeometryInput<z.infer<S>>) => PlainGeometryResult
+    dependencies: (node: z.infer<S>, ctx: GeometryContext) => JsonValue
+  }
   /**
    * Optional GLB export animation hook for kind-owned moving parts. The
    * exporter calls this against the cloned export subtree after material/mesh
@@ -1296,6 +1335,12 @@ export type NodeDefinition<S extends ZodObject<any>> = {
     node: z.infer<S>,
     ctx: { nodes: Readonly<Record<string, AnyNode>>; live?: LiveTransformLike },
   ) => PlacementNotice | null
+  /**
+   * The node's frame in its parent's frame, or null when the node has no pose of its own. Pure.
+   * `worldPose` composes it on the parent's pose. A kind without one gets core's frame for it when
+   * it is one of core's kinds, else `storedPlacementFrame`. See wiki/architecture/frames.md.
+   */
+  frame?: (node: z.infer<S>, ctx: FrameContext) => Frame | null
   /** Stable semantic geometry that associative measurement anchors may reference. */
   measurement?: MeasurementContribution<z.infer<S>>
   /**
@@ -1313,6 +1358,12 @@ export type NodeDefinition<S extends ZodObject<any>> = {
    * into the active building's plan coordinates below level architecture.
    */
   floorplanScope?: FloorplanScope
+  /**
+   * Opt site-scoped floor-plan geometry into automatic site-plan document
+   * contributions. Defaults to off; omit when a plugin registers its own
+   * site-plan contributor so the same geometry is not contributed twice.
+   */
+  readonly sitePlan?: boolean
   /**
    * Levels other than its own whose plans also draw this node: a stair that
    * climbs to an upper floor shows on that floor's plan too. The plan builds
@@ -1617,8 +1668,20 @@ export type Presentation = {
   label: string
   /** Optional longer tooltip / help text. */
   description?: string
+  /**
+   * Per-node names for a kind that spans several building classes (the general element).
+   * `of` returns the class of a node, or of the part `subId` addresses; `labels` names every
+   * class in sentence-case English, so the editor extracts and translates them like `label`
+   * and titles, actions and hints say "Move column" rather than "Move element".
+   */
+  classes?: {
+    labels: Readonly<Record<string, string>>
+    of: (node: AnyNode, subId: string | null, get: (id: AnyNodeId) => AnyNode | undefined) => string
+  }
   /** Icon for palette buttons and tree views. */
   icon: IconRef
+  /** Show this kind's registry icon in the canvas/plan placement cursor bubble. */
+  cursorIcon?: boolean
   /** Tool palette section. Defaults to `category` when omitted. */
   paletteSection?: 'site' | 'structure' | 'furnish'
   /** Optional presentation-only subgroup used by palette surfaces. */
@@ -2163,6 +2226,8 @@ export type PaintResolveArgs = {
   hitObjectName?: string
   /** Optional: the three.js object that received the pointer hit. Items read userData.slotId off it. */
   hitObject?: Object3D
+  /** Instance hit within an uncompiled InstancedMesh. */
+  instanceId?: number
   /**
    * Optional: the pointer's world ray, so a kind can re-raycast its OWN subtree
    * to pick the precise sub-mesh under the cursor — independent of what the
@@ -2972,10 +3037,17 @@ export type ParametricDescriptor<N> = {
    * from the inspector. Called with the node AFTER `patch` is merged
    * plus the patch itself (so the hook can tell which field the user
    * touched); whatever it returns is folded into the same update.
+   * `nodes` is the scene the edit lands in, for a kind that sizes itself
+   * off its neighbours; without it the hook sees no neighbours.
    * Direct store/MCP writes bypass it — keep real invariants in
    * `invariants`.
    */
-  derive?: (next: N, patch: Partial<N>, previous?: N) => Partial<N>
+  derive?: (
+    next: N,
+    patch: Partial<N>,
+    previous?: N,
+    nodes?: Readonly<Record<string, AnyNode | undefined>>,
+  ) => Partial<N>
   /**
    * Cross-node companion to `derive`: after an inspector edit lands on
    * this node, return patches for OTHER nodes that must follow to keep
@@ -3044,6 +3116,35 @@ export type ParametricDescriptor<N> = {
    * inspector just slots it in.
    */
   trailingSection?: () => Promise<{ default: ComponentType<{ node: N }> }>
+  /**
+   * Inspector for the selected sub-target (an address such as
+   * `nodeId#placementId/partId` in the viewer's `selectedSubId`) or the node
+   * itself. When present, the generated inspector renders these groups in
+   * place of `groups`, reads field values through `value`, previews with live
+   * overrides and commits each edit once. Kinds without sub-targets omit it.
+   */
+  target?: ParametricTarget<N>
+}
+
+/** Values of target fields, keyed by `ParamField.key`. */
+export type ParamValues = Record<string, unknown>
+
+export type ParametricTargetContext = {
+  sceneApi: SceneApi
+  /** The selected sub-target address, or null when the node itself is selected. */
+  subId: string | null
+  /** Replace the selection, for actions that create the node the user continues with. */
+  select: (nodeId: AnyNodeId) => void
+}
+
+export type ParametricTarget<N> = {
+  groups: (node: N, context: ParametricTargetContext) => ParamGroup<ParamValues>[]
+  value: (node: N, key: string, context: ParametricTargetContext) => unknown
+  /** Live-only node fields that show `patch` while a slider drags; null when an edit has no preview. */
+  preview: (node: N, patch: ParamValues, context: ParametricTargetContext) => Partial<N> | null
+  /** Writes `patch` as one undoable commit. */
+  commit: (node: N, patch: ParamValues, context: ParametricTargetContext) => void
+  actions?: (node: N, context: ParametricTargetContext) => ParamAction<N>[]
 }
 
 export type ParamAction<N> = {
@@ -3099,6 +3200,14 @@ export type ParamField<N> =
       /** Defaults to 'select' (dropdown). 'segmented' renders the inline
        *  tabbed switcher — better for short option lists (2-4 items). */
       display?: 'select' | 'segmented'
+      visibleIf?: (n: N) => boolean
+    }
+  | {
+      key: keyof N
+      label?: string
+      kind: 'text'
+      /** Shows the value without an input. */
+      readOnly?: boolean
       visibleIf?: (n: N) => boolean
     }
   | { key: keyof N; label?: string; kind: 'vec3'; visibleIf?: (n: N) => boolean }

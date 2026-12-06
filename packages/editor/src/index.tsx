@@ -221,6 +221,7 @@ export { ConstructionRevealAudio } from './components/editor/construction-reveal
 export { copyCollectionIds, duplicateNodeAndPickUp } from './components/editor/duplicate-node'
 export { FirstPersonControls } from './components/editor/first-person-controls'
 export { FloatingActionMenu as FloatingMenu } from './components/editor/floating-action-menu'
+export { applyFloorplanCameraPose } from './components/editor/floorplan-context-bridge'
 // Embed surface — the editor's real in-canvas affordances, so a host can mount
 // authentic selection handles, interactive build tools, and the mover on top
 // of a bare `<Viewer>` without the full `<Editor>` shell.
@@ -283,6 +284,12 @@ export { WallMoveSideHandles } from './components/editor/wall-move-side-handles'
 export { WallPushArrow } from './components/editor/wall-push-arrow'
 export { useWallsBelowSetting } from './components/editor-2d/floorplan-adjacent-walls-layer'
 export { useFloorplanRender } from './components/editor-2d/floorplan-render-context'
+// The plan's own draft drawing (area fill, outline, closing side, vertex markers), so a
+// kind-owned plan tool draws its draft exactly as the slab and zone drafts are drawn.
+export {
+  FLOORPLAN_DRAFT_OUTLINE_WIDTH,
+  FloorplanDraftLayer,
+} from './components/editor-2d/renderers/floorplan-draft-layer'
 export {
   type DraftMeasurement,
   FloorplanDraftMeasurement,
@@ -598,6 +605,7 @@ export {
   resolveStructuralElevationSnap,
 } from './lib/elevation-guides'
 export { resolveCurrentBuildingId } from './lib/elevator-support'
+export { captureEnrichedRegion, type EnrichedCapture } from './lib/enriched-capture/enrich'
 export { enterWalkthrough, exitWalkthrough } from './lib/enter-walkthrough'
 export type { ExportTextureUtils } from './lib/export-texture-utils'
 export { getFloatingMenuScale } from './lib/floating-menu-scale'
@@ -867,11 +875,15 @@ export {
   setPluginInstallLocks,
 } from './lib/plugin-panels'
 export {
+  closePointAskBubble,
+  lookAtPointAsk,
   retryPointAsk,
+  sendPointAskBubble,
   setPointAskBehindQueue,
   setPointAskBusy,
   setPointAskPlayful,
 } from './lib/point-ask/host-api'
+export type { WorldFootprint as PointFootprint } from './lib/point-ask/types'
 export { buildPrintableRoofSegmentSolids } from './lib/print-roof-solids'
 export { configureManifoldRuntime } from './lib/print-shell-compiler-manifold-worker'
 export type { ManifoldRuntimeOptions } from './lib/print-shell-compiler-protocol'
@@ -913,7 +925,11 @@ export {
 export { movementSfxStepKey } from './lib/sfx/movement-tick'
 export { emitDeleteSFX, initSFXBus, triggerSFX } from './lib/sfx-bus'
 export { playSFX, type SFXName, type SFXPlaybackOptions } from './lib/sfx-player'
-export { showSidebarPanel } from './lib/sidebar-panel'
+export {
+  closeSidebarPanel,
+  showSidebarPanel,
+  useOwnSidebarPanelHeader,
+} from './lib/sidebar-panel'
 export {
   clearSlabSnapFeedback,
   resolveSlabEdgeBandSnap,
@@ -968,6 +984,14 @@ export {
   sculptFieldForSite,
   terrainPointInsideSite,
 } from './lib/terrain-sculpt'
+export {
+  BOUNDARY_OUTLINE_COLOR,
+  type PlanDraftColors,
+  planDraftColors,
+  TOOL_DRAFT_FILL_OPACITY,
+  TOOL_INVALID_COLOR,
+  TOOL_PREVIEW_COLOR,
+} from './lib/tool-preview-colors'
 export { withToolShortcut } from './lib/tool-shortcuts'
 export { enterUnitFocus } from './lib/units'
 export { exportSceneToUsdz, type UsdzExportOptions } from './lib/usdz-export'

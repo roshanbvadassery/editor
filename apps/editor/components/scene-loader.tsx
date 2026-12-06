@@ -10,6 +10,7 @@ import {
   ItemsPanel,
   type SceneGraph,
   type SidebarTab,
+  type SnapshotCameraData,
 } from '@pascal-app/editor'
 import { PascalWebXRButton } from '@webxr/plugin/pascal-editor'
 import { Hammer, Layers, Package, Palette, Settings } from 'lucide-react'
@@ -24,6 +25,7 @@ import {
   type PersistedSceneGraph,
   sceneGraphSignature,
 } from '@/lib/scene-signature'
+import { downloadSnapshot } from '@/lib/snapshot-download'
 import { useThumbnailAutosave } from '@/lib/use-thumbnail-autosave'
 import { BuildTab } from './build-tab'
 import { EditorNavbar } from './editor-navbar'
@@ -243,8 +245,11 @@ function SceneEditor({ initialScene, meta: initialMeta }: SceneLoaderProps) {
   )
 
   const handleSave = useCallback(
-    async (graph: SceneGraph, options?: { keepalive?: boolean }) => {
-      const graphJson = sceneGraphSignature(graph)
+    async (
+      scene: import('@pascal-app/core/document').SerializedScene,
+      options?: { keepalive?: boolean },
+    ) => {
+      const graphJson = scene.json
       const isRecentRemoteApply = Date.now() < suppressRemoteSaveUntilRef.current
       if (lastRemoteGraphJsonRef.current === graphJson) {
         lastRemoteGraphJsonRef.current = null
@@ -256,7 +261,7 @@ function SceneEditor({ initialScene, meta: initialMeta }: SceneLoaderProps) {
       // Wipe guard: never PUT an empty graph over a populated server copy.
       // An empty serialization here means the editor store was not hydrated
       // (load in flight or failed), not that the user deleted everything.
-      const outgoingNodeCount = countGraphNodes(graph)
+      const outgoingNodeCount = scene.nodeCount
       if (isEmptyGraphOverwrite(outgoingNodeCount, serverNodeCountRef.current)) {
         console.error(
           `[scene-loader] Blocked autosave: refusing to overwrite scene ${meta.id} ` +
@@ -274,7 +279,9 @@ function SceneEditor({ initialScene, meta: initialMeta }: SceneLoaderProps) {
             'Content-Type': 'application/json',
             'If-Match': String(versionRef.current),
           },
-          body: JSON.stringify({ name: meta.name, graph }),
+          body: new Blob(['{"name":', JSON.stringify(meta.name), ',"graph":', graphJson, '}'], {
+            type: 'application/json',
+          }),
           // `keepalive` lets the request outlive a page unload (the autosave
           // flush on refresh/close). Browsers cap keepalive bodies at 64KB, so
           // only the unload flush opts in — normal debounced saves omit it and
@@ -353,7 +360,11 @@ function SceneEditor({ initialScene, meta: initialMeta }: SceneLoaderProps) {
   }, [meta.id])
 
   const handleThumb = useCallback(
-    async (blob: Blob, cameraData: { requestId?: string }) => {
+    async (blob: Blob, cameraData: SnapshotCameraData) => {
+      if (cameraData.captureMode) {
+        await downloadSnapshot(meta.projectId ?? 'default', meta.name, blob, cameraData)
+        return
+      }
       if (cameraData.requestId) return
       await fetch(`/api/scenes/${meta.id}/thumbnail`, {
         method: 'POST',
@@ -361,7 +372,7 @@ function SceneEditor({ initialScene, meta: initialMeta }: SceneLoaderProps) {
         body: blob,
       }).catch(() => {})
     },
-    [meta.id],
+    [meta.id, meta.name, meta.projectId],
   )
 
   return (
@@ -410,7 +421,7 @@ function SceneEditor({ initialScene, meta: initialMeta }: SceneLoaderProps) {
         layoutVersion="v2"
         navbarSlot={<EditorNavbar name={meta.name} onRename={handleRename} sceneId={meta.id} />}
         onLoad={handleLoad}
-        onSave={handleSave}
+        onSaveSerialized={handleSave}
         onThumbnailCapture={handleThumb}
         projectId={meta.projectId ?? 'default'}
         projectName={meta.name}

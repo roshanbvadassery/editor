@@ -38,11 +38,19 @@ test('frozen pre-slice corpus covers every kind predating separators', () => {
   expect(baseline.map((n) => n.type).sort()).toEqual(
     NODE_KINDS.filter(
       (kind) =>
+        kind !== 'element' &&
+        kind !== 'element-type' &&
         kind !== 'separator' &&
         kind !== 'floor-opening' &&
         kind !== 'fence-gate' &&
         kind !== 'fence-opening' &&
-        kind !== 'beam',
+        kind !== 'beam' &&
+        kind !== 'hedge' &&
+        kind !== 'planting' &&
+        kind !== 'tree' &&
+        kind !== 'lawn' &&
+        kind !== 'rock' &&
+        kind !== 'robot',
     ).sort(),
   )
 })

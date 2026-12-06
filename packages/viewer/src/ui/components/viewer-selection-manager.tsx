@@ -1,6 +1,6 @@
 'use client'
 
-import { type AnyNodeId, emitter, type NodeEvent, sceneRegistry, useScene } from '@pascal-app/core'
+import { emitter, type NodeEvent, sceneRegistry, useNode, useScene } from '@pascal-app/core'
 import { useThree } from '@react-three/fiber'
 import { useEffect } from 'react'
 import { selectionClickAllowed } from '../../lib/pointer-gesture'
@@ -92,26 +92,47 @@ function ViewerOutlineSync() {
   const selectedIds = useViewer((s) => s.selection.selectedIds)
   const externalSelectedIds = useViewer((s) => s.externalSelectedIds)
   const hoveredId = useViewer((s) => s.hoveredId)
+  const pointedIds = useViewer((s) => s.pointedIds)
+  const hoverHighlightMode = useViewer((s) => s.hoverHighlightMode)
   const outliner = useViewer((s) => s.outliner)
   const geometryRevision = useViewer((s) => s.geometryRevision)
   const walkthrough = useViewer((s) => s.walkthroughMode)
-  const nodes = useScene((s) => s.nodes)
+  const hoveredNode = useNode(hoveredId)
 
   useEffect(() => {
     void geometryRevision
     outliner.selectedObjects.length = 0
     outliner.hoveredObjects.length = 0
-    if (walkthrough) return
+    if (walkthrough) {
+      if (hoverHighlightMode !== 'point') return
+      const highlighted = new Set<string>(pointedIds)
+      const hovered = hoveredNode
+      if (hovered && hovered.type !== 'zone') highlighted.add(hovered.id)
+      for (const id of highlighted) {
+        const object = sceneRegistry.nodes.get(id)
+        if (object) outliner.hoveredObjects.push(object)
+      }
+      return
+    }
     for (const id of new Set([...selectedIds, ...externalSelectedIds])) {
       const object = sceneRegistry.nodes.get(id)
       if (object) outliner.selectedObjects.push(object)
     }
-    const hovered = hoveredId ? nodes[hoveredId as AnyNodeId] : undefined
+    const hovered = hoveredNode
     if (hovered && hovered.type !== 'zone') {
       const object = sceneRegistry.nodes.get(hovered.id)
       if (object) outliner.hoveredObjects.push(object)
     }
-  }, [selectedIds, externalSelectedIds, hoveredId, outliner, nodes, geometryRevision, walkthrough])
+  }, [
+    selectedIds,
+    externalSelectedIds,
+    pointedIds,
+    hoverHighlightMode,
+    outliner,
+    hoveredNode,
+    geometryRevision,
+    walkthrough,
+  ])
 
   useEffect(
     () => () => {

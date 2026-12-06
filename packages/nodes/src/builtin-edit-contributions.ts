@@ -15,6 +15,7 @@ import { downspoutEditContribution } from './downspout/definition.edit'
 import { ductFittingEditContribution } from './duct-fitting/definition.edit'
 import { ductSegmentEditContribution } from './duct-segment/definition.edit'
 import { ductTerminalEditContribution } from './duct-terminal/definition.edit'
+import { elementEditContribution, elementTypeEditContribution } from './element/definition.edit'
 import { elevatorEditContribution } from './elevator/definition.edit'
 import { eyebrowVentEditContribution } from './eyebrow-vent/definition.edit'
 import { fenceEditContribution } from './fence/definition.edit'
@@ -25,9 +26,11 @@ import {
 import { floorOpeningEditContribution } from './floor-opening/definition.edit'
 import { guideEditContribution } from './guide/definition.edit'
 import { gutterEditContribution } from './gutter/definition.edit'
+import { hedgeEditContribution } from './hedge/definition.edit'
 import { hvacEquipmentEditContribution } from './hvac-equipment/definition.edit'
 import { importedMeshEditContribution } from './imported-mesh/definition.edit'
 import { itemEditContribution } from './item/definition.edit'
+import { lawnEditContribution } from './lawn/definition.edit'
 import { leanToExtensionEditContribution } from './lean-to-extension/definition.edit'
 import { levelEditContribution } from './level/definition.edit'
 import { linesetEditContribution } from './lineset/definition.edit'
@@ -36,8 +39,11 @@ import { measurementEditContribution } from './measurement/definition.edit'
 import { pipeFittingEditContribution } from './pipe-fitting/definition.edit'
 import { pipeSegmentEditContribution } from './pipe-segment/definition.edit'
 import { pipeTrapEditContribution } from './pipe-trap/definition.edit'
+import { plantingEditContribution } from './planting/definition.edit'
 import { proceduralItemEditContribution } from './procedural-item/definition.edit'
 import { ridgeVentEditContribution } from './ridge-vent/definition.edit'
+import { robotEditContribution } from './robot/definition.edit'
+import { rockEditContribution } from './rock/definition.edit'
 import { roofEditContribution } from './roof/definition.edit'
 import { roofSegmentEditContribution } from './roof-segment/definition.edit'
 import { scanEditContribution } from './scan/definition.edit'
@@ -51,6 +57,7 @@ import { spawnEditContribution } from './spawn/definition.edit'
 import { stairEditContribution } from './stair/definition.edit'
 import { stairSegmentEditContribution } from './stair-segment/definition.edit'
 import { structuralGridEditContribution } from './structural-grid/definition.edit'
+import { treeEditContribution } from './tree/definition.edit'
 import { turbineVentEditContribution } from './turbine-vent/definition.edit'
 import { unitEditContribution } from './unit/definition.edit'
 import { wallEditContribution } from './wall/definition.edit'
@@ -58,6 +65,8 @@ import { windowEditContribution } from './window/definition.edit'
 import { zoneEditContribution } from './zone/definition.edit'
 
 export const builtinEditContributions = {
+  element: elementEditContribution,
+  'element-type': elementTypeEditContribution,
   shelf: shelfEditContribution,
   block: blockEditContribution,
   spawn: spawnEditContribution,
@@ -87,6 +96,11 @@ export const builtinEditContributions = {
   'stair-segment': stairSegmentEditContribution,
   zone: zoneEditContribution,
   site: siteEditContribution,
+  rock: rockEditContribution,
+  hedge: hedgeEditContribution,
+  planting: plantingEditContribution,
+  tree: treeEditContribution,
+  lawn: lawnEditContribution,
   building: buildingEditContribution,
   level: levelEditContribution,
   guide: guideEditContribution,
@@ -114,4 +128,5 @@ export const builtinEditContributions = {
   'pipe-segment': pipeSegmentEditContribution,
   'pipe-fitting': pipeFittingEditContribution,
   'pipe-trap': pipeTrapEditContribution,
+  robot: robotEditContribution,
 } satisfies BuiltinEditContributions

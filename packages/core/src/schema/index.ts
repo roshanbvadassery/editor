@@ -55,6 +55,7 @@ export {
 } from './compiled-node-parsers'
 // Cut intents (F5b)
 export { CutIntent, CutShape } from './cut'
+export { BimClass, ELEMENT_CLASSES } from './element-classes'
 export {
   GeometryArtifactMetadata,
   GeometryReuseFields,
@@ -217,6 +218,24 @@ export { DuctFittingNode } from './nodes/duct-fitting'
 export { DuctSegmentNode } from './nodes/duct-segment'
 export { DuctTerminalNode } from './nodes/duct-terminal'
 export {
+  AssemblyPartSpec,
+  ElementAddress,
+  ElementContracts,
+  ElementNode,
+  type ElementNodeId,
+  ElementShapeSource,
+  type ElementTypeId,
+  ElementTypeNode,
+  HostedByRef,
+  ParamSpec,
+  ParamValue,
+  PlacementGenerator,
+  PlacementRow,
+  PlacementTable,
+  Pose6,
+  SerializedPlainGeometry,
+} from './nodes/element'
+export {
   ElevatorDoorPanelStyle,
   ElevatorDoorStyle,
   ElevatorNode,
@@ -250,6 +269,7 @@ export {
   isAutoGutterEnabled,
   isDefaultGutterNode,
 } from './nodes/gutter'
+export { HEDGE_LIMITS, HedgeGap, HedgeNode } from './nodes/hedge'
 export { HvacEquipmentNode } from './nodes/hvac-equipment'
 export {
   ImportedMeshNode,
@@ -274,6 +294,7 @@ export {
   isLowProfileItemSurface,
   LOW_PROFILE_ITEM_SURFACE_MAX_HEIGHT,
 } from './nodes/item'
+export { LAWN_LIMITS, LawnFlower, LawnNode, LawnStroke } from './nodes/lawn'
 export {
   LeanToCanopyForm,
   LeanToConnectionMode,
@@ -303,6 +324,12 @@ export { PipeFittingNode } from './nodes/pipe-fitting'
 export { PipeSegmentNode } from './nodes/pipe-segment'
 export { PipeTrapNode } from './nodes/pipe-trap'
 export {
+  PLANTING_DEFAULT_PLANTS,
+  PLANTING_LIMITS,
+  PlantingNode,
+  PlantingSpecies,
+} from './nodes/planting'
+export {
   DEFAULT_RAILING_WALL,
   getRailingWallConfig,
   getRailingWallHeight,
@@ -330,6 +357,8 @@ export {
   type RidgeVentLine,
   RidgeVentNode,
 } from './nodes/ridge-vent'
+export { RobotDescriptionRef, RobotNode } from './nodes/robot'
+export { ROCK_LIMITS, RockNode } from './nodes/rock'
 export type { RoofSupport, RoofSurfaceMaterialRole, RoofSurfaceMaterialSpec } from './nodes/roof'
 export { getEffectiveRoofSurfaceMaterial, RoofNode } from './nodes/roof'
 export {
@@ -476,6 +505,7 @@ export {
 export { StructuralGridNode } from './nodes/structural-grid'
 export { SurfaceHoleMetadata } from './nodes/surface-hole-metadata'
 export { SurfacePaintRegion } from './nodes/surface-paint-region'
+export { TREE_LIMITS, TreeNode } from './nodes/tree'
 export { TurbineVentMaterialRole, TurbineVentNode } from './nodes/turbine-vent'
 export { DEFAULT_UNIT_COLOR, UNIT_KINDS, type UnitKind, UnitNode } from './nodes/unit'
 export type {

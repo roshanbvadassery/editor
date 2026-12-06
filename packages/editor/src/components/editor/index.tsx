@@ -23,16 +23,19 @@ import {
   InteractiveSystem,
   PERF_OVERLAY_ENABLED,
   recordPerfSample,
+  requestViewerFrame,
   SceneEnvironment,
   useViewer,
   Viewer,
   type ViewerBreadcrumbHandler,
   type ViewerImmersiveSession,
   ViewerPresentations,
+  type ViewportTelemetryHandler,
 } from '@pascal-app/viewer'
 import { useViewerUiSounds } from '@pascal-app/viewer/sfx'
 import {
   type ActionMenuPlacement,
+  FLOATING_SURFACE,
   ParametricViewerRooms,
   SceneLoader,
   SceneLoadFailed,
@@ -84,7 +87,8 @@ import { usePaintRegionHovering } from '../../lib/paint-region-hover'
 import { resetPaintMode, usePaintRegionMode } from '../../lib/paint-region-mode'
 import {
   applySceneGraphToEditor,
-  loadSceneFromLocalStorage,
+  applySceneGraphToEditorChunked,
+  loadSceneTextFromLocalStorage,
   type SceneGraph,
   writePersistedSelection,
 } from '../../lib/scene'
@@ -149,11 +153,13 @@ import { SelectionManager } from './selection-manager'
 import { SiteEdgeLabels } from './site-edge-labels'
 import { SlabHoleHighlights } from './slab-hole-highlights'
 import { SnapshotCaptureOverlay } from './snapshot-capture-overlay'
+import { EditorThreeContextBridge } from './three-context-bridge'
 import { type SnapshotCameraData, ThumbnailGenerator } from './thumbnail-generator'
 import { VectorEdgeExtractor } from './vector-edge-extractor'
 import { HostView } from './views/host-view'
 import { SceneRegion } from './views/scene-region'
 import { useActiveViewLayout, useEditorViews } from './views/use-editor-views'
+import { leaveUnavailableView } from './views/view-bar'
 import { WalkFurnishSystem } from './walk-furnish'
 import { WalkLookSystem } from './walk-look'
 import { WallMeasurementLabel } from './wall-measurement-label'
@@ -227,10 +233,14 @@ function initializeEditorRuntime(): () => void {
 export interface EditorProps {
   /** UI locale. Hosts may also call `setLocale` before mounting. */
   locale?: string
+  /** Opt-in pixel evidence for regions and optional free-click / note-composer comment mode. */
+  pointAsk?: { enrichedRegions?: boolean; freeClick?: boolean; noteComposer?: boolean }
   // Layout version — 'v1' (default) or 'v2' (navbar + two-column)
   layoutVersion?: 'v1' | 'v2'
   // Viewport edge the tool menu docks to (desktop only; mobile stays at the bottom)
   actionMenuPlacement?: ActionMenuPlacement
+  /** Host-owned glyph for Point and ask, matching the dock's other tool icons. */
+  pointAskIcon?: ReactNode
 
   // UI slots (v1)
   appMenuButton?: ReactNode
@@ -292,7 +302,11 @@ export interface EditorProps {
 
   // Persistence — defaults to localStorage when omitted
   guardAgainstSceneWipe?: boolean
-  onLoad?: () => Promise<SceneGraph | null>
+  onLoad?: () => Promise<SceneGraph | string | null>
+  onSaveSerialized?: (
+    scene: import('@pascal-app/core/document').SerializedScene,
+    options?: { keepalive?: boolean },
+  ) => Promise<void>
   onSave?: (scene: SceneGraph, options?: { keepalive?: boolean }) => Promise<void>
   /**
    * Cmd/Ctrl+S. Return true when the host handled the save (the community
@@ -326,6 +340,13 @@ export interface EditorProps {
 
   /** Viewer diagnostics for the host's error-reporter trail; see `<Viewer onBreadcrumb>`. */
   onViewerBreadcrumb?: ViewerBreadcrumbHandler
+
+  /**
+   * Field performance telemetry from the 3D viewport, aggregated: frame pacing
+   * while the view moves, input-to-change delay, load time and the device's
+   * coarse context. See `<Viewer onTelemetry>`. Nothing is collected without it.
+   */
+  onViewerTelemetry?: ViewportTelemetryHandler
 
   /**
    * When true, skip the viewer post-FX pipeline (same as `?disable=postFx`).
@@ -639,7 +660,7 @@ function ShortcutSequence({ keys }: { keys: ShortcutKey[] }) {
     <div className="flex flex-wrap items-center gap-1">
       {keys.map((key, index) => (
         <div className="flex items-center gap-1" key={`${key.value}-${index}`}>
-          {index > 0 ? <span className="text-[10px] text-muted-foreground/70">+</span> : null}
+          {index > 0 ? <span className="text-[10px] text-dim-foreground">+</span> : null}
           <InlineShortcutKey shortcutKey={key} />
         </div>
       ))}
@@ -651,14 +672,14 @@ function CameraControlHintItem({ hint }: { hint: CameraControlHint }) {
   const i18n = usePascalI18n()
   return (
     <div className="flex min-w-0 flex-col items-center gap-1.5 px-4 text-center first:pl-0 last:pr-0">
-      <span className="font-medium text-[10px] text-muted-foreground/60 tracking-[0.03em]">
+      <span className="font-medium text-[11px] text-dim-foreground">
         {i18n._(CAMERA_HINT_ACTION_LABELS[hint.action])}
       </span>
       <div className="flex flex-wrap items-center justify-center gap-1.5">
         <ShortcutSequence keys={hint.keys} />
         {hint.alternativeKeys ? (
           <>
-            <span className="text-[10px] text-muted-foreground/40">/</span>
+            <span className="text-[10px] text-dim-foreground">/</span>
             <ShortcutSequence keys={hint.alternativeKeys} />
           </>
         ) : null}
@@ -695,10 +716,13 @@ function ViewerCanvasControlsHint({
     >
       <section
         aria-label={i18n._({ id: 'editor.cameraControlsHint', message: 'Camera controls hint' })}
-        className="pointer-events-auto flex items-start gap-3 rounded-2xl border border-border/35 bg-background/90 px-3.5 py-2.5 shadow-elevation-4 backdrop-blur-xl"
+        className={cn(
+          'pointer-events-auto flex items-start gap-3 rounded-[12px] px-3.5 py-2.5',
+          FLOATING_SURFACE,
+        )}
       >
         <div
-          className="grid min-w-0 flex-1 items-start divide-x divide-border/18"
+          className="grid min-w-0 flex-1 items-start divide-x divide-border"
           style={{ gridTemplateColumns: `repeat(${hints.length}, minmax(0, 1fr))` }}
         >
           {hints.map((hint) => (
@@ -712,7 +736,7 @@ function ViewerCanvasControlsHint({
                 id: 'editor.dismissCameraControlsHint',
                 message: 'Dismiss camera controls hint',
               })}
-              className="flex h-5 shrink-0 items-center justify-center self-center border-border/18 border-l pl-3 text-muted-foreground/70 transition-colors hover:text-foreground"
+              className="flex h-5 shrink-0 items-center justify-center self-center border-border border-l pl-3 text-dim-foreground transition-colors hover:text-foreground"
               onClick={onDismiss}
               type="button"
             >
@@ -1000,6 +1024,7 @@ const ViewerSceneContent = memo(function ViewerSceneContent({
       {isFirstPersonMode && <WalkLookSystem />}
       {isCaptureMode && !isXRMode && <CaptureCameraRig />}
       {!isXRMode && <CustomCameraControls sceneReady={!isLoading} />}
+      <EditorThreeContextBridge />
       {!isXRMode && <FollowPascal />}
       {!isXRMode && <ThumbnailGenerator onThumbnailCapture={onThumbnailCapture} />}
       {!isXRMode && <VectorEdgeExtractor />}
@@ -1229,6 +1254,7 @@ const ViewerCanvas = memo(function ViewerCanvas({
   onSceneReadyChange,
   onThumbnailCapture,
   onViewerBreadcrumb,
+  onViewerTelemetry,
   presentationsReady,
   sceneDataPending,
   viewerSceneSlot,
@@ -1236,6 +1262,7 @@ const ViewerCanvas = memo(function ViewerCanvas({
   disablePostFx = false,
   immersive,
   hintBelowTopMenu = false,
+  pointAsk,
 }: {
   isVersionPreviewMode: boolean
   isLoading: boolean
@@ -1249,6 +1276,7 @@ const ViewerCanvas = memo(function ViewerCanvas({
   onSceneReadyChange: (ready: boolean) => void
   onThumbnailCapture?: (blob: Blob, cameraData: SnapshotCameraData) => void
   onViewerBreadcrumb?: ViewerBreadcrumbHandler
+  onViewerTelemetry?: ViewportTelemetryHandler
   presentationsReady: boolean
   sceneDataPending: boolean
   viewerSceneSlot?: ReactNode
@@ -1256,6 +1284,7 @@ const ViewerCanvas = memo(function ViewerCanvas({
   disablePostFx?: boolean
   immersive?: ViewerImmersiveSession
   hintBelowTopMenu?: boolean
+  pointAsk?: EditorProps['pointAsk']
 }) {
   const layout = useActiveViewLayout()
   const views = useEditorViews()
@@ -1332,6 +1361,9 @@ const ViewerCanvas = memo(function ViewerCanvas({
   const pane2d = paneOfView(layout, VIEW_2D)
   const pane3d = paneOfView(layout, VIEW_3D)
   const show3d = pane3d !== null
+  const keepMotion = useEditor((state) => state.keepMotion)
+  // Tools, modes and overlays live in the editor store: a change there asks the resting 3D view for frames.
+  useEffect(() => useEditor.subscribe(() => requestViewerFrame('editor')), [])
   // Panes are grid cells placed by `gridColumn`, in a fixed DOM order: moving a
   // view to the other pane restyles it rather than reparenting it, so the 3D
   // canvas keeps its WebGL context and the plan its session through a swap.
@@ -1352,6 +1384,12 @@ const ViewerCanvas = memo(function ViewerCanvas({
         {sceneDataPending ? <SceneDataPendingNotice /> : null}
         <QuickMeasurementHud />
         <DeleteConfirmationDialog />
+        {!isVersionPreviewMode && (
+          <PointAskLayer
+            enrichedRegions={pointAsk?.enrichedRegions}
+            freeClick={pointAsk?.freeClick}
+          />
+        )}
         <div
           className="absolute inset-0 grid"
           data-view-split={layout.split || undefined}
@@ -1396,7 +1434,6 @@ const ViewerCanvas = memo(function ViewerCanvas({
                 containerRef={viewer3dRef}
                 isVersionPreviewMode={isVersionPreviewMode}
               />
-              {!isVersionPreviewMode && <PointAskLayer />}
               {!showLoader && isCameraControlsHintVisible && !isFirstPersonMode ? (
                 <ViewerCanvasControlsHint
                   belowTopMenu={hintBelowTopMenu}
@@ -1414,7 +1451,9 @@ const ViewerCanvas = memo(function ViewerCanvas({
                 transparent={presetIsolation === null ? undefined : true}
                 onSceneReadyChange={onSceneReadyChange}
                 onBreadcrumb={onViewerBreadcrumb}
+                onTelemetry={onViewerTelemetry}
                 renderContext="editor"
+                renderMode={keepMotion ? 'continuous' : 'on-demand'}
                 renderPaused={!show3d && !showLoader}
                 sceneReadyKey={sceneReadyKey}
                 immersive={immersive}
@@ -1447,7 +1486,7 @@ const ViewerCanvas = memo(function ViewerCanvas({
                 // Beside the compass (which moves to the plan's corner when the plan is on the right).
                 <SkyControl
                   height={SKY_DOCK_HEIGHT.editor}
-                  style={{ left: planOnRight ? 12 : 52 }}
+                  style={{ left: planOnRight ? 12 : 48 }}
                 />
               ) : null}
             </div>
@@ -1466,7 +1505,11 @@ const ViewerCanvas = memo(function ViewerCanvas({
                 onPointerDownCapture={focusPane(pane)}
                 style={paneStyle(pane)}
               >
-                <HostView key={viewId} view={views.find((view) => view.id === viewId)} />
+                <HostView
+                  key={viewId}
+                  onShowScene={() => leaveUnavailableView(pane)}
+                  view={views.find((view) => view.id === viewId)}
+                />
                 {/* A restored pane's plugin is known only once the project has loaded: until
                     then it would read "This view isn't available". */}
                 {isSceneDataLoading && loadingOverlay}
@@ -1491,16 +1534,20 @@ const ViewerCanvas = memo(function ViewerCanvas({
 
 function PreviewStage({
   isFirstPersonMode,
+  isVersionPreviewMode = false,
   mode,
   onModeChange,
+  pointAsk,
   projectName,
   showLoader,
   loadingOverlay,
   viewerContent,
 }: {
   isFirstPersonMode: boolean
+  isVersionPreviewMode?: boolean
   mode: ViewerStageMode
   onModeChange: (mode: ViewerStageMode) => void
+  pointAsk?: EditorProps['pointAsk']
   projectName?: string | null
   showLoader: boolean
   loadingOverlay: ReactNode
@@ -1525,6 +1572,12 @@ function PreviewStage({
 
   return (
     <div className="dark relative h-full w-full overflow-hidden bg-neutral-100 text-foreground">
+      {isFirstPersonMode && !isVersionPreviewMode ? (
+        <PointAskLayer
+          enrichedRegions={pointAsk?.enrichedRegions}
+          freeClick={pointAsk?.freeClick}
+        />
+      ) : null}
       {isFirstPersonMode ? (
         <FirstPersonOverlay onExit={() => useEditor.getState().setFirstPersonMode(false)} />
       ) : (
@@ -1534,6 +1587,11 @@ function PreviewStage({
           projectName={projectName}
         />
       )}
+      {isFirstPersonMode && !isVersionPreviewMode ? (
+        <div className="pointer-events-none fixed top-6 right-6 z-40">
+          <HelperManager pointAsk={pointAsk} />
+        </div>
+      ) : null}
 
       {stageMode === '3d' && !isFirstPersonMode ? <ViewerHoverLabel /> : null}
       <ViewerStage
@@ -1554,8 +1612,10 @@ function PreviewStage({
 
 function EditorContent({
   guardAgainstSceneWipe,
+  pointAsk,
   layoutVersion = 'v1',
   actionMenuPlacement,
+  pointAskIcon,
   appMenuButton,
   sidebarTop,
   navbarSlot,
@@ -1575,6 +1635,7 @@ function EditorContent({
   projectId,
   onLoad,
   onSave,
+  onSaveSerialized,
   onSaveShortcut,
   onDirty,
   onSaveStatusChange,
@@ -1585,6 +1646,7 @@ function EditorContent({
   onLoaderChange,
   onThumbnailCapture,
   onViewerBreadcrumb,
+  onViewerTelemetry,
   disablePostFx = false,
   immersive,
   sidebarOverlay,
@@ -1632,6 +1694,7 @@ function EditorContent({
   const { beginSceneLoad, completeSceneLoad, saveNow } = useAutoSave({
     guardAgainstSceneWipe,
     onSave,
+    onSaveSerialized,
     onDirty,
     onSaveStatusChange,
     isVersionPreviewMode,
@@ -1643,6 +1706,7 @@ function EditorContent({
   }, [onSaveShortcut, saveNow])
   useSaveShortcut(handleSaveShortcut)
 
+  const [hasPublishedScene, setHasPublishedScene] = useState(false)
   const [isSceneLoading, setIsSceneLoading] = useState(false)
   const [hasLoadedInitialScene, setHasLoadedInitialScene] = useState(false)
   // The `onLoad` the store's graph came from: a new one is pending from the
@@ -1723,9 +1787,10 @@ function EditorContent({
   // Load on mount, project switches, and explicit retry attempts.
   useEffect(() => {
     let cancelled = false
+    const loadController = new AbortController()
     // The shell stays usable while loading; scene commands must not edit the
-    // unloaded graph. Release synchronously before hydration so its normal
-    // migrations and derived geometry can write, and retain the lock on error.
+    // unloaded graph. Document hydration publishes stages while commands stay
+    // locked; retain the lock on error.
     let releaseLoadingLock = acquireSceneReadOnlyLease()
 
     async function load(attempt: number) {
@@ -1735,6 +1800,7 @@ function EditorContent({
       setHasLoadedInitialScene(false)
       setIsViewerSceneReady(false)
       setIsSceneLoading(true)
+      setHasPublishedScene(false)
       useScene.getState().unloadScene()
       useViewer.getState().resetSelection()
       // Session groups are not scene-graph state — clear on every load/switch.
@@ -1742,10 +1808,14 @@ function EditorContent({
 
       let failed = false
       try {
-        const sceneGraph = onLoad ? await onLoad() : loadSceneFromLocalStorage()
+        const sceneGraph = onLoad ? await onLoad() : loadSceneTextFromLocalStorage()
         if (!cancelled && attempt === sceneLoadAttempt) {
+          await applySceneGraphToEditorChunked(sceneGraph, loadController.signal, () =>
+            setHasPublishedScene(true),
+          )
           releaseLoadingLock()
-          applySceneGraphToEditor(sceneGraph)
+          if (cancelled) return
+          if (useScene.document.nodeCount === 0) applySceneGraphToEditor(null)
           // The store holds the loaded graph: autosave resumes now, not on a
           // frame — a tab loaded while hidden never gets one.
           completeSceneLoad()
@@ -1763,6 +1833,7 @@ function EditorContent({
           releaseLoadingLock()
           releaseLoadingLock = acquireSceneReadOnlyLease()
           console.error('[editor] scene load failed', error)
+          setHasPublishedScene(false)
           setSceneLoadError(error ?? new Error('Scene load failed'))
         }
       } finally {
@@ -1784,6 +1855,7 @@ function EditorContent({
 
     return () => {
       cancelled = true
+      loadController.abort()
       releaseLoadingLock()
     }
   }, [onLoad, beginSceneLoad, completeSceneLoad, sceneLoadAttempt])
@@ -1847,6 +1919,7 @@ function EditorContent({
 
   const visibleLoader =
     showLoader &&
+    !hasPublishedScene &&
     !(
       isPreviewMode &&
       previewStageMode === '2d' &&
@@ -1912,6 +1985,7 @@ function EditorContent({
       disablePostFx={disablePostFx}
       hoverStyles={EDITOR_HOVER_STYLES}
       onBreadcrumb={onViewerBreadcrumb}
+      onTelemetry={onViewerTelemetry}
       renderContext="editor"
       selectionManager="custom"
     >
@@ -1923,6 +1997,7 @@ function EditorContent({
       <StairEditSystem />
       {isFirstPersonMode && <FirstPersonControls />}
       <CustomCameraControls />
+      <EditorThreeContextBridge />
       <ThumbnailGenerator onThumbnailCapture={onThumbnailCapture} />
       <VectorEdgeExtractor />
       <InteractiveSystem />
@@ -1943,6 +2018,7 @@ function EditorContent({
   const viewerCanvas = (
     <ViewerCanvas
       disablePostFx={disablePostFx}
+      pointAsk={pointAsk}
       hintBelowTopMenu={topMenuShown}
       hasLoadedInitialScene={hasLoadedInitialScene}
       isFirstPersonMode={isFirstPersonMode}
@@ -1954,6 +2030,7 @@ function EditorContent({
       onSceneReadyChange={handleSceneReadyChange}
       onThumbnailCapture={onThumbnailCapture}
       onViewerBreadcrumb={onViewerBreadcrumb}
+      onViewerTelemetry={onViewerTelemetry}
       presentationsReady={presentationsReady}
       sceneDataPending={!showLoader && sceneData === 'loading'}
       sceneReadyKey={sceneReadyKey}
@@ -2007,7 +2084,7 @@ function EditorContent({
 
     const tabBarTabs = [
       ...(sidebarTabs?.map(
-        ({ id, label, mobileDefaultSnap, mobileIcon, icon, noPanel, section }) => ({
+        ({
           id,
           label,
           mobileDefaultSnap,
@@ -2015,6 +2092,18 @@ function EditorContent({
           icon,
           noPanel,
           section,
+          menuActions,
+          menuNested,
+        }) => ({
+          id,
+          label,
+          mobileDefaultSnap,
+          mobileIcon,
+          icon,
+          noPanel,
+          section,
+          menuActions,
+          menuNested,
         }),
       ) ?? []),
       // Host panels appear after the explicit tabs in the rail. The icon
@@ -2026,6 +2115,10 @@ function EditorContent({
           ? {
               id: p.id,
               label: p.label,
+              menuOwnLabel: i18n._({
+                id: 'editor.sidebar.plugins.browse',
+                message: 'Browse plugins',
+              }),
               section: pluginsMenuSection ?? p.section,
               mobileDefaultSnap: 0.5,
               mobileIcon: p.icon,
@@ -2054,9 +2147,11 @@ function EditorContent({
         {!isLoading && isPreviewMode ? (
           <PreviewStage
             isFirstPersonMode={isFirstPersonMode}
+            isVersionPreviewMode={isVersionPreviewMode}
             loadingOverlay={loadingOverlay}
             mode={previewStageMode}
             onModeChange={setPreviewStageMode}
+            pointAsk={pointAsk}
             projectName={projectName}
             showLoader={visibleLoader}
             viewerContent={previewViewerContent}
@@ -2077,12 +2172,12 @@ function EditorContent({
                         // No transform: the menu's fixed pill must anchor to the scene region.
                         <div className="pointer-events-none absolute inset-x-0 top-14 z-10 flex justify-center">
                           <div className="pointer-events-auto">
-                            <ActionMenu inline placement="top" />
+                            <ActionMenu inline placement="top" pointAskIcon={pointAskIcon} />
                           </div>
                         </div>
                       ) : (
                         <div className="pointer-events-auto">
-                          <ActionMenu placement={actionMenuPlacement} />
+                          <ActionMenu placement={actionMenuPlacement} pointAskIcon={pointAskIcon} />
                         </div>
                       ))}
                     {sceneOverlay}
@@ -2091,7 +2186,7 @@ function EditorContent({
                   <RightStack
                     belowTopMenu={topMenuShown}
                     reserveBottomMenu={!dockMenuOnTop}
-                    helper={isCaptureMode ? null : <HelperManager />}
+                    helper={isCaptureMode ? null : <HelperManager pointAsk={pointAsk} />}
                     inspector={
                       isVersionPreviewMode || isCaptureMode || isStudioMode ? null : (
                         <PanelManager
@@ -2146,9 +2241,11 @@ function EditorContent({
       {!isLoading && isPreviewMode ? (
         <PreviewStage
           isFirstPersonMode={isFirstPersonMode}
+          isVersionPreviewMode={isVersionPreviewMode}
           loadingOverlay={loadingOverlay}
           mode={previewStageMode}
           onModeChange={setPreviewStageMode}
+          pointAsk={pointAsk}
           projectName={projectName}
           showLoader={visibleLoader}
           viewerContent={previewViewerContent}
@@ -2173,10 +2270,10 @@ function EditorContent({
           {/* Fixed UI overlays scoped to the viewer area */}
           <ViewerOverlays left={overlayLeft}>
             <div className="pointer-events-auto">
-              <ActionMenu placement={actionMenuPlacement} />
+              <ActionMenu placement={actionMenuPlacement} pointAskIcon={pointAskIcon} />
             </div>
             <RightStack
-              helper={<HelperManager />}
+              helper={<HelperManager pointAsk={pointAsk} />}
               inspector={<PanelManager />}
               reserveBottomMenu={actionMenuPlacement !== 'top' || isMobile}
             />
