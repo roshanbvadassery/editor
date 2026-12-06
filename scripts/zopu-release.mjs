@@ -37,8 +37,27 @@ const PASCAL = ['core', 'geometry-script', 'ifc-converter', 'viewer', 'nodes', '
 // third-party packages this fork patches (package.json patchedDependencies)
 const PATCHED = { three: '0.187.0', 'three-bvh-csg': '0.0.18' }
 
-const run = (cmd, args, cwd = root) => execFileSync(cmd, args, { cwd, stdio: 'inherit' })
-const read = (cmd, args, cwd = root) => execFileSync(cmd, args, { cwd, encoding: 'utf8' }).trim()
+// Each repo builds on the bun its package.json pins (editor and lingo pin different ones), whatever
+// bun is installed: a mismatched bun is fetched with npx and put first on PATH for that repo's
+// commands. Bun 1.3.x, for one, code-splits the mep-kernel into a chunk that fails to import.
+const bunEnvs = new Map()
+function envFor(cwd) {
+  const repo = path.resolve(cwd).startsWith(lingoRoot) ? lingoRoot : root
+  if (!bunEnvs.has(repo)) {
+    const pin = JSON.parse(fs.readFileSync(path.join(repo, 'package.json'), 'utf8')).packageManager?.match(/^bun@(.+)$/)?.[1]
+    let env = process.env
+    const have = execFileSync('bun', ['--version'], { encoding: 'utf8' }).trim()
+    if (pin && have !== pin) {
+      console.log(`▸ ${path.basename(repo)} pins bun ${pin} (installed: ${have}); using bun@${pin} via npx`)
+      const bin = execFileSync('npx', ['-y', `bun@${pin}`, '-e', 'console.log(process.execPath)'], { cwd: repo, encoding: 'utf8' }).trim()
+      env = { ...process.env, PATH: `${path.dirname(bin)}${path.delimiter}${process.env.PATH}` }
+    }
+    bunEnvs.set(repo, env)
+  }
+  return bunEnvs.get(repo)
+}
+const run = (cmd, args, cwd = root) => execFileSync(cmd, args, { cwd, stdio: 'inherit', env: envFor(cwd) })
+const read = (cmd, args, cwd = root) => execFileSync(cmd, args, { cwd, encoding: 'utf8', env: envFor(cwd) }).trim()
 
 const files = {} // package name → release file
 for (const p of PASCAL) files[`@pascal-app/${p}`] = `${p}.tgz`
@@ -47,13 +66,6 @@ files['@pascal-app/lingo'] = 'lingo.tgz'
 for (const p of PLUGINS) files[`@kruschdev/${p.repo}`] = `${p.dir}.tgz`
 for (const p of Object.keys(PATCHED)) files[p] = `${p}.tgz`
 const urlOf = (name) => `${base}/${files[name]}`
-
-// The plugins build with Bun.build; Bun 1.3.x emits broken split chunks for the kernel.
-const pinnedBun = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).packageManager.split('@')[1]
-if (read('bun', ['--version']) !== pinnedBun) {
-  console.error(`✗ bun ${read('bun', ['--version'])} is not the pinned bun ${pinnedBun}: run \`bun upgrade\` first.`)
-  process.exit(1)
-}
 
 for (const [dir, label] of [
   [root, 'editor fork'],
