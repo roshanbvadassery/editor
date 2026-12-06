@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { PLUGINS } from './zopu-plugins.mjs'
 
 const REPO = 'roshanbvadassery/editor'
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
@@ -42,6 +43,8 @@ const read = (cmd, args, cwd = root) => execFileSync(cmd, args, { cwd, encoding:
 const files = {} // package name → release file
 for (const p of PASCAL) files[`@pascal-app/${p}`] = `${p}.tgz`
 files['@pascal-app/lingo'] = 'lingo.tgz'
+// external plugins vendored in plugins/ (scripts/zopu-plugins.mjs); the kernel comes first
+for (const p of PLUGINS) files[`@kruschdev/${p.repo}`] = `${p.dir}.tgz`
 for (const p of Object.keys(PATCHED)) files[p] = `${p}.tgz`
 const urlOf = (name) => `${base}/${files[name]}`
 
@@ -85,10 +88,13 @@ console.log('▸ building lingo (fork)')
 run('bunx', ['turbo', 'run', 'build', '--filter=@pascal-app/lingo'], lingoRoot)
 console.log('▸ building the editor fork packages')
 run('bunx', ['turbo', 'run', 'build', ...PASCAL.filter((p) => p !== 'editor').map((p) => `--filter=@pascal-app/${p}`)])
+console.log('▸ building the vendored plugins')
+for (const p of PLUGINS) run('bun', ['run', 'build'], path.join(root, 'plugins', p.dir))
 
 // 2. pack
 repack(npmPack(path.join(lingoRoot, 'packages/lingo')), files['@pascal-app/lingo'])
 for (const p of PASCAL) repack(npmPack(path.join(root, 'packages', p)), files[`@pascal-app/${p}`])
+for (const p of PLUGINS) repack(npmPack(path.join(root, 'plugins', p.dir)), files[`@kruschdev/${p.repo}`])
 for (const [name, version] of Object.entries(PATCHED)) {
   // the upstream release with our patch on top, as bun applies it in the fork
   const tgz = path.join(work, read('npm', ['pack', `${name}@${version}`, '--pack-destination', work, '--silent']).split('\n').pop())

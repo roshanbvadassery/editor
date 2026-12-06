@@ -190,7 +190,7 @@ export function ParametricInspector({
   const canDelete = def.capabilities.deletable !== false
   const isZone = nodeType === 'zone'
 
-  const groups = (targetView?.groups ?? parametrics.groups) as ParamGroup<AnyNode>[]
+  const groups = (targetView?.groups ?? parametrics.groups) as unknown as ParamGroup<AnyNode>[]
   const actions = [...(parametrics.actions ?? []), ...(targetView?.actions ?? [])] as ParamAction<AnyNode>[]
 
   const TrailingSection = parametrics.trailingSection

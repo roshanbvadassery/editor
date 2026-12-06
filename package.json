@@ -86,6 +86,7 @@
   "workspaces": [
     "apps/*",
     "packages/*",
+    "plugins/*",
     "tooling/*"
   ],
   "patchedDependencies": {
