@@ -48,6 +48,13 @@ for (const p of PLUGINS) files[`@kruschdev/${p.repo}`] = `${p.dir}.tgz`
 for (const p of Object.keys(PATCHED)) files[p] = `${p}.tgz`
 const urlOf = (name) => `${base}/${files[name]}`
 
+// The plugins build with Bun.build; Bun 1.3.x emits broken split chunks for the kernel.
+const pinnedBun = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).packageManager.split('@')[1]
+if (read('bun', ['--version']) !== pinnedBun) {
+  console.error(`✗ bun ${read('bun', ['--version'])} is not the pinned bun ${pinnedBun}: run \`bun upgrade\` first.`)
+  process.exit(1)
+}
+
 for (const [dir, label] of [
   [root, 'editor fork'],
   [lingoRoot, 'lingo fork'],
