@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import type { AgentContext, SceneNodes } from '@pascal-app/core/agent-operations'
+import { LevelNode, WallNode } from '@pascal-app/core'
 import { useScene } from '@pascal-app/editor'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -102,11 +103,12 @@ describe('Round 3 /audit-fix regression suite (CAT-B1..B8 & CAT-O1..O6)', () => 
     const prevScene = useScene.getState()
     const dirtyCalls: string[] = []
     useScene.setState({
+      // Real nodes: the store validates every write against the node schemas.
       nodes: {
-        level_0: { id: 'level_0', type: 'level' },
-        catsku_1: { id: 'catsku_1', type: 'catalog:sku-item', sku: 'AND-400-TW3050' },
-        catsku_2: { id: 'catsku_2', type: 'catalog:sku-item', sku: 'HB-B36-SHK' },
-        wall_1: { id: 'wall_1', type: 'wall' },
+        level_0: LevelNode.parse({ id: 'level_0' }),
+        catsku_1: CatalogSkuItemNode.parse({ id: 'catsku_1', sku: 'AND-400-TW3050', parentId: 'level_0', containedIn: 'level_0' }),
+        catsku_2: CatalogSkuItemNode.parse({ id: 'catsku_2', sku: 'HB-B36-SHK', parentId: 'level_0', containedIn: 'level_0' }),
+        wall_1: WallNode.parse({ id: 'wall_1', parentId: 'level_0', start: [0, 0], end: [3, 0] }),
       } as never,
       markDirty: ((id: string) => {
         dirtyCalls.push(id)
