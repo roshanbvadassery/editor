@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { docsAgentOperations } from '../agent-operations'
+import { docsOperations } from '../agent-operations'
 import { compileDocumentSet } from '../docs/composer'
 import { exportSheetDxf } from '../docs/export-dxf'
 import { exportDocumentSetPdf } from '../docs/export-pdf'
@@ -200,7 +200,7 @@ describe('/audit-fix Round 2 Regression Suite (R2-BUG-01..13, R2-OPT-01..13, R2-
     const scene = makeBox({
       docset_1: { id: 'docset_1', type: 'docs:sheet-set', parentId: 'lvl1', projectName: 'Café Ø 45°', revisions: [{ rev: '1', date: '2026-01-01', description: 'Init', by: 'K' }] },
     })
-    const svgOut = docsAgentOperations.docs_export_sheet(
+    const svgOut = docsOperations.docs_export_sheet(
       scene as unknown as SceneNodes,
       { format: 'svg', sheetId: 'A1.01', hiddenLayers: ['A-ANNO-DIMS'] },
       EMPTY_CTX,
@@ -210,7 +210,7 @@ describe('/audit-fix Round 2 Regression Suite (R2-BUG-01..13, R2-OPT-01..13, R2-
 
     // 4. Duplicate explicit rev refused cleanly
     expect(() =>
-      docsAgentOperations.docs_add_revision(
+      docsOperations.docs_add_revision(
         scene as unknown as SceneNodes,
         { rev: '1', description: 'Dup' },
         EMPTY_CTX,

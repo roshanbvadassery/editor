@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { docsAgentOperations } from '../agent-operations'
+import { docsOperations } from '../agent-operations'
 import type { BlueprintSpec } from '../ingest'
 import {
   DocsBlueprintUnderlayNode,
@@ -90,7 +90,7 @@ describe('Unified Docs + Blueprints /audit-fix Regressions', () => {
     }
 
     expect(() =>
-      docsAgentOperations.blueprint_calibrate_scale(
+      docsOperations.blueprint_calibrate_scale(
         nodes as never,
         {
           underlayNodeId: 'bpul_1',
@@ -103,7 +103,7 @@ describe('Unified Docs + Blueprints /audit-fix Regressions', () => {
     ).toThrow(/rawImageUrl/)
 
     expect(() =>
-      docsAgentOperations.blueprint_calibrate_scale(
+      docsOperations.blueprint_calibrate_scale(
         nodes as never,
         {
           underlayNodeId: 'bpul_1',
@@ -115,7 +115,7 @@ describe('Unified Docs + Blueprints /audit-fix Regressions', () => {
       ),
     ).toThrow(/displayImageUrl/)
 
-    const ok = docsAgentOperations.blueprint_calibrate_scale(
+    const ok = docsOperations.blueprint_calibrate_scale(
       nodes as never,
       {
         underlayNodeId: 'bpul_1',
@@ -138,7 +138,7 @@ describe('Unified Docs + Blueprints /audit-fix Regressions', () => {
     })
 
     // Also verify 2-point and affine branches sync metadata and enforce finite cutHeightY / <=2000m bounds
-    const twoPt = docsAgentOperations.blueprint_calibrate_scale(
+    const twoPt = docsOperations.blueprint_calibrate_scale(
       nodes as never,
       {
         underlayNodeId: 'bpul_1',
@@ -153,7 +153,7 @@ describe('Unified Docs + Blueprints /audit-fix Regressions', () => {
     expect(twoPt.changes.update[0].data.metadata.cutHeightY).toBe(1.5)
     expect(twoPt.changes.update[0].data.imageUrl).toBe('https://assets.example.com/2pt.png')
 
-    const affine = docsAgentOperations.blueprint_calibrate_scale(
+    const affine = docsOperations.blueprint_calibrate_scale(
       nodes as never,
       {
         underlayNodeId: 'bpul_1',
@@ -171,7 +171,7 @@ describe('Unified Docs + Blueprints /audit-fix Regressions', () => {
     expect(affine.changes.update[0].data.imageUrl).toBe('https://assets.example.com/affine.png')
 
     expect(() =>
-      docsAgentOperations.blueprint_calibrate_scale(
+      docsOperations.blueprint_calibrate_scale(
         nodes as never,
         { underlayNodeId: 'bpul_1', scaleKey: '1/4"=1\'-0"', renderDpi: 150, cutHeightY: Number.NaN },
         {} as never,
@@ -179,7 +179,7 @@ describe('Unified Docs + Blueprints /audit-fix Regressions', () => {
     ).toThrow(/cutHeightY/)
 
     expect(() =>
-      docsAgentOperations.blueprint_calibrate_scale(
+      docsOperations.blueprint_calibrate_scale(
         nodes as never,
         {
           underlayNodeId: 'bpul_1',
@@ -193,7 +193,7 @@ describe('Unified Docs + Blueprints /audit-fix Regressions', () => {
     ).toThrow(/2000m/)
 
     expect(() =>
-      docsAgentOperations.blueprint_place_underlay(
+      docsOperations.blueprint_place_underlay(
         { lvl_1: { id: 'lvl_1', type: 'level', name: 'L1', parentId: null, children: [] } } as never,
         { widthM: 5000 },
         {} as never,
@@ -203,7 +203,7 @@ describe('Unified Docs + Blueprints /audit-fix Regressions', () => {
 
   test('blueprint_compile_scene retries past 10-char slug ending in "2" without false id_collision', () => {
     const baseSpec = makeBoxSpec('Building 02')
-    const first = docsAgentOperations.blueprint_compile_scene(
+    const first = docsOperations.blueprint_compile_scene(
       { site_root: { id: 'site_root', type: 'site', name: 'Site', parentId: null, children: [] } } as never,
       { spec: baseSpec, slugPrefix: 'building02', replaceExistingGeometry: false },
       {} as never,
@@ -213,7 +213,7 @@ describe('Unified Docs + Blueprints /audit-fix Regressions', () => {
     }
     for (const c of first.changes.create) populated[c.node.id] = c.node
 
-    const second = docsAgentOperations.blueprint_compile_scene(
+    const second = docsOperations.blueprint_compile_scene(
       populated as never,
       { spec: baseSpec, slugPrefix: 'building02', replaceExistingGeometry: false },
       {} as never,
@@ -232,7 +232,7 @@ describe('Unified Docs + Blueprints /audit-fix Regressions', () => {
         polygon: { type: 'polygon', points: [[0, 0], [20, 0], [20, 20], [0, 20]] },
       },
     }
-    const additive = docsAgentOperations.blueprint_compile_scene(
+    const additive = docsOperations.blueprint_compile_scene(
       existingSite as never,
       { spec: makeBoxSpec('Detached Studio'), replaceExistingGeometry: false },
       {} as never,
@@ -240,7 +240,7 @@ describe('Unified Docs + Blueprints /audit-fix Regressions', () => {
     const siteUpdate = (additive.changes?.update ?? []).find((u: { id: string }) => u.id === 'site_root')
     expect(siteUpdate).toBeUndefined()
 
-    const replacing = docsAgentOperations.blueprint_compile_scene(
+    const replacing = docsOperations.blueprint_compile_scene(
       existingSite as never,
       { spec: makeBoxSpec('Replaced Residence'), replaceExistingGeometry: true },
       {} as never,

@@ -9,7 +9,7 @@ import {
 import type { AgentContext, SceneNodes } from '@pascal-app/core/agent-operations'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createElement } from 'react'
-import { docsAgentOperations } from '../agent-operations'
+import { docsOperations } from '../agent-operations'
 import { docsAgentTools } from '../agent-tools'
 import { compileDocumentSet } from '../docs/composer'
 import { exportSheetDxf } from '../docs/export-dxf'
@@ -755,7 +755,7 @@ describe('/audit-fix Round 3 Regression Suite (DOC-B1..B8, DOC-O1..O7, DOC-C1..C
         position: [0, 0, 0],
       },
     })
-    const initOp = docsAgentOperations.docs_init_sheet_set(
+    const initOp = docsOperations.docs_init_sheet_set(
       hiddenSetScene as unknown as SceneNodes,
       { projectName: 'Unhidden Residence', projectAddress: '42 Oak St', autoPlaceSectionCut: true },
       EMPTY_CTX,
@@ -770,10 +770,10 @@ describe('/audit-fix Round 3 Regression Suite (DOC-B1..B8, DOC-O1..O7, DOC-C1..C
     for (const u of initOp.changes.update ?? []) {
       postScene[u.id] = { ...postScene[u.id]!, ...(u.data as Record<string, unknown>) }
     }
-    const postAudit = docsAgentOperations.docs_audit_readiness(postScene as unknown as SceneNodes, {}, EMPTY_CTX)
+    const postAudit = docsOperations.docs_audit_readiness(postScene as unknown as SceneNodes, {}, EMPTY_CTX)
     expect(initOp.result.readinessScorePct).toBe(postAudit.result.audit.scorePct)
 
-    const revOp = docsAgentOperations.docs_add_revision(
+    const revOp = docsOperations.docs_add_revision(
       hiddenSetScene as unknown as SceneNodes,
       { description: 'Unhide & bump from rev 2 -> 3' },
       EMPTY_CTX,
@@ -781,14 +781,14 @@ describe('/audit-fix Round 3 Regression Suite (DOC-B1..B8, DOC-O1..O7, DOC-C1..C
     expect(revOp.result.revision.rev).toBe('3')
     expect((revOp.changes.update![0]!.data as { visible?: boolean }).visible).toBe(true)
 
-    const knOp = docsAgentOperations.docs_place_callout_note(
+    const knOp = docsOperations.docs_place_callout_note(
       hiddenSetScene as unknown as SceneNodes,
       { position: [1, 0, 1], text: 'Next sequential keynote' },
       EMPTY_CTX,
     )
     expect(knOp.result.code).toBe('KN-05')
 
-    const singlePdf = docsAgentOperations.docs_export_sheet(
+    const singlePdf = docsOperations.docs_export_sheet(
       makeBox() as unknown as SceneNodes,
       { format: 'pdf', sheetId: 'A1.01', scalePreset: '1/8"=1\'-0"' },
       EMPTY_CTX,
@@ -833,7 +833,7 @@ describe('/audit-fix Round 3 Regression Suite (DOC-B1..B8, DOC-O1..O7, DOC-C1..C
       ...makeBox(),
       nullGhost: undefined as unknown as SceneNodeLike,
     }
-    const metricInit = docsAgentOperations.docs_init_sheet_set(
+    const metricInit = docsOperations.docs_init_sheet_set(
       metricScene as unknown as SceneNodes,
       { unitSystem: 'metric' },
       EMPTY_CTX,
@@ -868,7 +868,7 @@ describe('/audit-fix Round 3 Regression Suite (DOC-B1..B8, DOC-O1..O7, DOC-C1..C
         issueDate: '2026-11-30',
       },
     })
-    const unhideOp = docsAgentOperations.docs_init_sheet_set(
+    const unhideOp = docsOperations.docs_init_sheet_set(
       richHiddenScene as unknown as SceneNodes,
       { projectName: 'Unhidden Villa' },
       EMPTY_CTX,
@@ -939,13 +939,13 @@ describe('/audit-fix Round 3 Regression Suite (DOC-B1..B8, DOC-O1..O7, DOC-C1..C
     expect(activeLevelOf(datumAndHiddenScene as never, null)).toBe('lvl1')
     // Explicit hidden `levelId` is refused by `resolveLevelId`, while hidden `ctx.activeLevelId` falls back to `lvl1`
     expect(() =>
-      docsAgentOperations.docs_place_callout_note(
+      docsOperations.docs_place_callout_note(
         datumAndHiddenScene as unknown as SceneNodes,
         { levelId: 'lHidden', position: [0, 0, 0], text: 'Should refuse' },
         EMPTY_CTX,
       ),
     ).toThrow()
-    const autoHostNote = docsAgentOperations.docs_place_callout_note(
+    const autoHostNote = docsOperations.docs_place_callout_note(
       datumAndHiddenScene as unknown as SceneNodes,
       { position: [0, 0, 0], text: 'Auto hosted on walled lvl1' },
       { activeLevelId: 'lHidden' },

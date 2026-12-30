@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { docsAgentOperations } from '../agent-operations'
+import { docsOperations } from '../agent-operations'
 import { docsAgentTools } from '../agent-tools'
 import {
   DocsBlueprintUnderlayNode,
@@ -59,10 +59,10 @@ describe('Pascal Plugin Nodes, 3D/2D Renderers & 16 Agent Tools/Operations', () 
 
   test('executes all 16 unified docs + blueprints agent tools & operations cleanly', () => {
     expect(docsAgentTools.tools.length).toBe(16)
-    expect(Object.keys(docsAgentOperations).length).toBe(16)
+    expect(Object.keys(docsOperations).length).toBe(16)
 
     // 1. docs_init_sheet_set
-    const init = docsAgentOperations.docs_init_sheet_set(
+    const init = docsOperations.docs_init_sheet_set(
       BASE_SCENE as never,
       { projectName: 'Cedar Modern ADU', projectAddress: '100 Cedar Way', autoPlaceSectionCut: true },
       { activeLevelId: 'lvl1' } as never,
@@ -71,7 +71,7 @@ describe('Pascal Plugin Nodes, 3D/2D Renderers & 16 Agent Tools/Operations', () 
     expect(init.result.sheetCount).toBe(6)
 
     // 2. docs_place_section_cut
-    const sec = docsAgentOperations.docs_place_section_cut(
+    const sec = docsOperations.docs_place_section_cut(
       BASE_SCENE as never,
       { start: [5, -1], end: [5, 8], label: 'B', sheetRef: 'A3.01' },
       { activeLevelId: 'lvl1' } as never,
@@ -80,7 +80,7 @@ describe('Pascal Plugin Nodes, 3D/2D Renderers & 16 Agent Tools/Operations', () 
     expect(sec.result.label).toBe('B')
 
     // 3. docs_place_callout_note
-    const note = docsAgentOperations.docs_place_callout_note(
+    const note = docsOperations.docs_place_callout_note(
       BASE_SCENE as never,
       { position: [2, 0, 2], text: 'INSULATE HEADER' },
       { activeLevelId: 'lvl1' } as never,
@@ -88,30 +88,30 @@ describe('Pascal Plugin Nodes, 3D/2D Renderers & 16 Agent Tools/Operations', () 
     expect(note.result.code).toBe('KN-01')
 
     // 4. docs_compile_sheet_set
-    const compiled = docsAgentOperations.docs_compile_sheet_set(BASE_SCENE as never, {}, {} as never)
+    const compiled = docsOperations.docs_compile_sheet_set(BASE_SCENE as never, {}, {} as never)
     expect(compiled.result.sheetCount).toBe(6)
 
     // 5. docs_export_sheet (PDF, SVG, DXF, CSV)
-    const pdfExp = docsAgentOperations.docs_export_sheet(BASE_SCENE as never, { format: 'pdf' }, {} as never)
+    const pdfExp = docsOperations.docs_export_sheet(BASE_SCENE as never, { format: 'pdf' }, {} as never)
     expect(pdfExp.result.format).toBe('pdf')
     expect((pdfExp.result as { pageCount: number }).pageCount).toBe(6)
 
-    const svgExp = docsAgentOperations.docs_export_sheet(BASE_SCENE as never, { format: 'svg', sheetId: 'A1.01' }, {} as never)
+    const svgExp = docsOperations.docs_export_sheet(BASE_SCENE as never, { format: 'svg', sheetId: 'A1.01' }, {} as never)
     expect((svgExp.result as { content: string }).content).toContain('<svg')
 
-    const dxfExp = docsAgentOperations.docs_export_sheet(BASE_SCENE as never, { format: 'dxf', sheetId: 'A1.01' }, {} as never)
+    const dxfExp = docsOperations.docs_export_sheet(BASE_SCENE as never, { format: 'dxf', sheetId: 'A1.01' }, {} as never)
     expect((dxfExp.result as { content: string }).content).toContain('AC1009')
 
-    const csvExp = docsAgentOperations.docs_export_sheet(BASE_SCENE as never, { format: 'schedules-csv' }, {} as never)
+    const csvExp = docsOperations.docs_export_sheet(BASE_SCENE as never, { format: 'schedules-csv' }, {} as never)
     expect((csvExp.result as { content: string }).content).toContain('DOOR SCHEDULE')
 
-    const ifcExp = docsAgentOperations.docs_export_sheet(BASE_SCENE as never, { format: 'ifc' }, {} as never)
+    const ifcExp = docsOperations.docs_export_sheet(BASE_SCENE as never, { format: 'ifc' }, {} as never)
     expect(ifcExp.result.format).toBe('ifc')
     const ifcContent = (ifcExp.result as { content: string }).content
     expect(ifcContent).toContain("FILE_SCHEMA(('IFC4'));")
 
     // 6. docs_import_ifc
-    const ifcImp = docsAgentOperations.docs_import_ifc(
+    const ifcImp = docsOperations.docs_import_ifc(
       {} as never,
       { ifcContent, mode: 'merge', initSheetSet: true },
       {} as never,
@@ -123,11 +123,11 @@ describe('Pascal Plugin Nodes, 3D/2D Renderers & 16 Agent Tools/Operations', () 
     expect(ifcImp.changes.create?.length).toBeGreaterThanOrEqual(8)
 
     // 7. docs_audit_readiness
-    const audit = docsAgentOperations.docs_audit_readiness(BASE_SCENE as never, {}, {} as never)
+    const audit = docsOperations.docs_audit_readiness(BASE_SCENE as never, {}, {} as never)
     expect(audit.result.audit.scorePct).toBeGreaterThan(0)
 
     // 8. docs_add_revision
-    const rev = docsAgentOperations.docs_add_revision(
+    const rev = docsOperations.docs_add_revision(
       BASE_SCENE as never,
       { description: 'Added owner kitchen changes' },
       { activeLevelId: 'lvl1' } as never,

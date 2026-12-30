@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { createBomLine, mergePascalBoms } from '@kruschdev/pascal-mep-kernel/bom'
 import { exportSceneToIfc4 } from '../docs/export-ifc'
 import { importIfc4ToScene } from '../docs/import-ifc'
-import { docsAgentOperations } from '../agent-operations'
+import { docsOperations } from '../agent-operations'
 
 describe('exportSceneToIfc4', () => {
   it('emits valid ISO-10303-21 IFC4 STEP with walls, hosted door/window voids, slabs, roofs, and MEP runs', () => {
@@ -91,7 +91,7 @@ describe('exportSceneToIfc4', () => {
       lvl1: { id: 'lvl1', type: 'level', name: '1F', baseElevation: 0 },
       w1: { id: 'w1', type: 'wall', name: 'North Wall', parentId: 'lvl1', start: [0, 0], end: [6, 0], height: 3.048, thickness: 0.14 },
     }
-    const out = docsAgentOperations.docs_export_sheet(nodes as any, { format: 'ifc' }, {} as any)
+    const out = docsOperations.docs_export_sheet(nodes as any, { format: 'ifc' }, {} as any)
     expect(out.result.format).toBe('ifc')
     expect(out.result.filename.endsWith('.ifc')).toBe(true)
     expect(out.result.content).toContain("FILE_SCHEMA(('IFC4'));")

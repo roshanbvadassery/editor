@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { docsAgentOperations } from '../agent-operations'
+import { docsOperations } from '../agent-operations'
 import { compileDocumentSet } from '../docs/composer'
 import { encodeStepString, exportSceneToIfc4 } from '../docs/export-ifc'
 import { decodeStepString, importIfc4ToScene, parseIfcStep } from '../docs/import-ifc'
@@ -412,7 +412,7 @@ END-ISO-10303-21;`
     }).ifc
 
     // Merge mode keeps existing building and attaches imported building under existing site_main
-    const merged = docsAgentOperations.docs_import_ifc(
+    const merged = docsOperations.docs_import_ifc(
       existing as never,
       { ifcContent: sampleIfc, mode: 'merge', offsetXZ: [10, 0] },
       {} as never,
@@ -436,7 +436,7 @@ END-ISO-10303-21;`
     expect(importedWall.end[0]).toBeCloseTo(15, 3)
 
     // Replace mode deletes old building root under site_main and preserves site_main
-    const replaced = docsAgentOperations.docs_import_ifc(
+    const replaced = docsOperations.docs_import_ifc(
       existing as never,
       { ifcContent: sampleIfc, mode: 'replace', initSheetSet: true },
       {} as never,
@@ -612,11 +612,11 @@ END-ISO-10303-21;`
 
     // 1. Invalid targetSiteId must refuse instead of wiping fallback site
     expect(() =>
-      docsAgentOperations.docs_import_ifc(multiSite as never, { ifcContent: ifc, mode: 'replace', targetSiteId: 'typo_site' }, {} as never),
+      docsOperations.docs_import_ifc(multiSite as never, { ifcContent: ifc, mode: 'replace', targetSiteId: 'typo_site' }, {} as never),
     ).toThrow(/does not exist/i)
 
     // 2. Replace on site_1 keeps site_2's surviving `lvl_survive` ID protected and reuses surviving `docset_1`
-    const rep = docsAgentOperations.docs_import_ifc(
+    const rep = docsOperations.docs_import_ifc(
       multiSite as never,
       { ifcContent: ifc, mode: 'replace', targetSiteId: 'site_1', initSheetSet: true },
       {} as never,
@@ -630,7 +630,7 @@ END-ISO-10303-21;`
     // 3. Empty DATA IFC refuses without wiping existing scene
     const emptyIfc = `ISO-10303-21;\nHEADER;\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\nENDSEC;\nEND-ISO-10303-21;`
     expect(() =>
-      docsAgentOperations.docs_import_ifc(multiSite as never, { ifcContent: emptyIfc, mode: 'replace' }, {} as never),
+      docsOperations.docs_import_ifc(multiSite as never, { ifcContent: emptyIfc, mode: 'replace' }, {} as never),
     ).toThrow(/no importable/i)
 
     // 4. Phase 4 Delta: replaced IDs never collide with changes.delete (order-independent host safety)
@@ -639,7 +639,7 @@ END-ISO-10303-21;`
       lvl1: { id: 'lvl1', type: 'level', name: 'New 1F', parentId: 'b1', baseElevation: 0 },
       w1: { id: 'w1', type: 'wall', parentId: 'lvl1', start: [0, 0], end: [4, 0], height: 2.8, thickness: 0.15 },
     }).ifc
-    const repDisjoint = docsAgentOperations.docs_import_ifc(
+    const repDisjoint = docsOperations.docs_import_ifc(
       multiSite as never,
       { ifcContent: sameIdIfc, mode: 'replace', targetSiteId: 'site_1' },
       {} as never,

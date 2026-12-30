@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { docsAgentOperations } from '../agent-operations'
+import { docsOperations } from '../agent-operations'
 import { compileDocumentSet } from '../docs/composer'
 import {
   auditDocumentSetDrafting,
@@ -728,7 +728,7 @@ describe('Workstream 3: ArchLang Pattern Harvest (DXF Typography/Unicode & 2D Sh
     expect(compiled.draftingAudit.ok).toBe(true)
     expect(compiled.draftingAudit.sheets.length).toBe(compiled.sheets.length)
 
-    const opOut = docsAgentOperations.docs_audit_readiness(
+    const opOut = docsOperations.docs_audit_readiness(
       SAMPLE_SCENE as never,
       { unitSystem: 'imperial' },
       {} as never,

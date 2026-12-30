@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { docsAgentOperations } from '../agent-operations'
+import { docsOperations } from '../agent-operations'
 import { docsAgentTools } from '../agent-tools'
 import { compileDocumentSet } from '../docs/composer'
 import { emitFloorplanDimensionChains } from '../docs/dimensions'
@@ -438,7 +438,7 @@ describe('/audit-fix Round 1 Regression Suite (BUG-01..20, OPT-01..09, CON-01..0
     expect(fp2.children.length).toBe(2)
 
     // 3. docs_add_revision omits disclaimerText and avoids revision number collisions
-    const revOut = docsAgentOperations.docs_add_revision(
+    const revOut = docsOperations.docs_add_revision(
       makeBoxScene() as unknown as SceneNodes,
       { description: '  Issued for Plan Check  ' },
       EMPTY_CTX,
@@ -459,7 +459,7 @@ describe('/audit-fix Round 1 Regression Suite (BUG-01..20, OPT-01..09, CON-01..0
         ],
       },
     })
-    const rev2 = docsAgentOperations.docs_add_revision(
+    const rev2 = docsOperations.docs_add_revision(
       existingSetScene as unknown as SceneNodes,
       { description: 'Permit Set' },
       EMPTY_CTX,
@@ -474,7 +474,7 @@ describe('/audit-fix Round 1 Regression Suite (BUG-01..20, OPT-01..09, CON-01..0
 
     // 5. Filename sanitization removes traversal & illegal chars
     expect(sanitizeFilenameSlug('../2026/01:A*?<>"|', 'project')).toBe('2026-01-a')
-    const exp = docsAgentOperations.docs_export_sheet(
+    const exp = docsOperations.docs_export_sheet(
       makeBoxScene({
         docset_1: { id: 'docset_1', type: 'docs:sheet-set', parentId: 'lvl1', projectNumber: '../PRJ:99/A' },
       }) as unknown as SceneNodes,
@@ -487,7 +487,7 @@ describe('/audit-fix Round 1 Regression Suite (BUG-01..20, OPT-01..09, CON-01..0
     const tallScene = makeBoxScene({
       wN: { id: 'wN', type: 'wall', parentId: 'lvl1', start: [-5, -4], end: [5, -4], thickness: 0.2, height: 30 },
     })
-    const initOut = docsAgentOperations.docs_init_sheet_set(tallScene as unknown as SceneNodes, {}, EMPTY_CTX)
+    const initOut = docsOperations.docs_init_sheet_set(tallScene as unknown as SceneNodes, {}, EMPTY_CTX)
     const createdSec = initOut.changes.create!.find(
       (c) => (c.node as unknown as { type: string }).type === 'docs:section-cut',
     )!.node as unknown as {
