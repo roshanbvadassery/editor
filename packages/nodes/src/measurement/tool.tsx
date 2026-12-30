@@ -2,7 +2,6 @@
 
 import {
   type AlignmentAnchor,
-  type AnyNodeId,
   buildMeasurementAngleArcPoints,
   collectAlignmentAnchors,
   emitter,
@@ -12,18 +11,16 @@ import {
   formatVolumeLabel,
   getLinearUnitLabel,
   type LinearUnit,
-  type MeasurementFeatureAnchor,
-  type MeasurementSnapKind,
   measurementAngle,
   measurementArea,
   measurementCentroid,
   measurementDistance,
-  measurementFeatureLength,
   measurementPerimeter,
   measurementPrismVolume,
   metersToLinearUnit,
   parseLinearMeasurementInput,
   sceneRegistry,
+  TUNING,
   useLocale,
   useScene,
 } from '@pascal-app/core'
@@ -31,15 +28,18 @@ import {
   commitMeasurementDraft,
   EDITOR_LAYER,
   finishMeasurementDraft,
+  type HeldPress,
   handleMeasurementDraftEscape,
+  holdMeasurementPoint,
   isAlignmentGuideActive,
   isGridSnapActive,
   type MeasurementAxis,
-  type MeasurementAxisGuide,
   type MeasurementKind,
   type MeasurementPoint,
   markToolCancelConsumed,
   measurementPolygonMidpoints,
+  measurementVertexSnapAnchors,
+  NO_RAYCAST,
   useEditor,
   useInteractionScope,
   useMeasurementDraft,
@@ -51,7 +51,7 @@ import {
   useViewer,
 } from '@pascal-app/viewer'
 import { Html } from '@react-three/drei'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import { type FC, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BufferGeometry,
@@ -59,44 +59,32 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   type Group,
-  type InstancedMesh,
-  type Intersection,
-  type Material,
-  MathUtils,
-  Matrix3,
-  Matrix4,
   type Object3D,
-  type OrthographicCamera,
-  type PerspectiveCamera,
   Quaternion,
   Raycaster,
   Vector2,
   Vector3,
 } from 'three'
 import { MeshBasicNodeMaterial } from 'three/webgpu'
-import { matchMeasurementFeatureForNode } from './resolve'
+import { useScreenSizedGroup } from '../shared/screen-size'
 import {
+  associateSurfaceHit,
   createMeasurementSurfaceQuerySession,
+  localNormalToPreviewFrame,
+  localToPreviewFrame,
+  type MeasurementAxisSurfaceIntersection,
   type MeasurementSurfacePreference,
   type MeasurementSurfaceQuerySession,
-  type MeasurementAxisSurfaceIntersection as QueriedAxisSurfaceIntersection,
+  SURFACE_VERIFY_TOLERANCE,
+  selectClosestMeasurementVertexIndex,
+  setRayFromPointer,
+  worldPointScreenDistance,
 } from './surface-query'
 
-const AXIS_SNAP_DISTANCE_PX = 16
-const AXIS_SNAP_RELEASE_DISTANCE_PX = 24
-const PROXIMITY_GUIDE_DISTANCE_PX = 40
-const VERTEX_HANDLE_DISTANCE_PX = 12
-const MIDPOINT_HANDLE_DISTANCE_PX = 10
-const VERTEX_DRAG_ACTIVATION_PX = 4
 const AXIS_GUIDE_HALF_LENGTH = 20
 const AXIS_INTERSECTION_MARKER_RADIUS_PX = 8
 const SURFACE_RETICLE_RADIUS_PX = 16
 const MAX_DRAFT_DASH_SEGMENTS = 512
-const SURFACE_VERIFY_HALF_SPAN = 0.08
-const SURFACE_VERIFY_TOLERANCE = 0.012
-const SEMANTIC_FEATURE_SNAP_DISTANCE = 0.2
-const AXIS_INTERSECTION_MIN_DISTANCE = 0.05
-const MAX_AXIS_INTERSECTIONS_PER_DIRECTION = 4
 const DRAFT_COLOR = MEASUREMENT_ACTIVE_COLOR
 const RETICLE_COLOR = MEASUREMENT_ACTIVE_COLOR
 const GUIDE_COLORS: Record<MeasurementAxis, string> = {
@@ -106,179 +94,6 @@ const GUIDE_COLORS: Record<MeasurementAxis, string> = {
 }
 const RETICLE_PLANE_NORMAL = new Vector3(0, 0, 1)
 const RETICLE_NORMAL_POINTS = [new Vector3(0, 0, 0), new Vector3(0, 0, 0.9)]
-const NO_RAYCAST = () => {}
-
-export type MeasurementRaycastContext = {
-  ownerByObject: Map<Object3D, string>
-  roots: Object3D[]
-}
-
-export type WorldSurfaceHit = {
-  intersection: Intersection<Object3D>
-  targetNodeId: string | null
-}
-
-export type LocalSurfaceHit = {
-  point: MeasurementPoint
-  normal: MeasurementPoint
-  targetNodeId: string | null
-}
-
-export type MeasurementAxisProjection = {
-  axis: MeasurementAxis
-  point: MeasurementPoint
-}
-
-export type MeasurementAxisSurfaceIntersection = {
-  axis: MeasurementAxis
-  point: MeasurementPoint
-}
-
-type MeasurementAxisCandidate = MeasurementAxisProjection & {
-  anchor?: MeasurementPoint
-  proximity?: boolean
-  screenDistance: number
-  verified: boolean
-}
-
-function areSameMeasurementPoint(
-  first: MeasurementPoint | undefined,
-  second: MeasurementPoint | null,
-): boolean {
-  return Boolean(
-    first &&
-      second &&
-      Math.abs(first[0] - second[0]) <= 1e-9 &&
-      Math.abs(first[1] - second[1]) <= 1e-9 &&
-      Math.abs(first[2] - second[2]) <= 1e-9,
-  )
-}
-
-function selectClosestAxisCandidate<T extends MeasurementAxisCandidate>(
-  candidates: readonly T[],
-  threshold: number,
-  lockedAxis: MeasurementAxis | null,
-  releaseThreshold: number,
-  lockedFrom: MeasurementPoint | null = null,
-): T | null {
-  if (lockedAxis) {
-    const locked = candidates.reduce<T | null>((closest, candidate) => {
-      if (
-        candidate.axis !== lockedAxis ||
-        (lockedFrom && !areSameMeasurementPoint(candidate.anchor, lockedFrom)) ||
-        !candidate.verified ||
-        candidate.screenDistance > releaseThreshold
-      ) {
-        return closest
-      }
-      return !closest || candidate.screenDistance < closest.screenDistance ? candidate : closest
-    }, null)
-    if (locked) return locked
-  }
-
-  return candidates.reduce<T | null>((closest, candidate) => {
-    if (!candidate.verified || candidate.screenDistance > threshold) return closest
-    return !closest || candidate.screenDistance < closest.screenDistance ? candidate : closest
-  }, null)
-}
-
-export function projectMeasurementPointToAxes(
-  anchor: MeasurementPoint,
-  point: MeasurementPoint,
-): MeasurementAxisProjection[] {
-  return [
-    { axis: 'x', point: [point[0], anchor[1], anchor[2]] },
-    { axis: 'y', point: [anchor[0], point[1], anchor[2]] },
-    { axis: 'z', point: [anchor[0], anchor[1], point[2]] },
-  ]
-}
-
-export function projectMeasurementPointToPlanarAxes(
-  anchor: MeasurementPoint,
-  point: MeasurementPoint,
-): MeasurementAxisProjection[] {
-  return projectMeasurementPointToAxes(anchor, point).filter(
-    (candidate) => candidate.axis === 'x' || candidate.axis === 'z',
-  )
-}
-
-export function selectClosestVerifiedAxisProjection(
-  candidates: readonly MeasurementAxisCandidate[],
-  threshold = AXIS_SNAP_DISTANCE_PX,
-  lockedAxis: MeasurementAxis | null = null,
-  releaseThreshold = AXIS_SNAP_RELEASE_DISTANCE_PX,
-  lockedFrom: MeasurementPoint | null = null,
-): MeasurementAxisProjection | null {
-  const closest = selectClosestAxisCandidate(
-    candidates,
-    threshold,
-    lockedAxis,
-    releaseThreshold,
-    lockedFrom,
-  )
-  return closest ? { axis: closest.axis, point: [...closest.point] } : null
-}
-
-export function selectAxisCandidateForSurfaceVerification<T extends MeasurementAxisCandidate>(
-  candidates: readonly T[],
-  threshold = AXIS_SNAP_DISTANCE_PX,
-  lockedAxis: MeasurementAxis | null = null,
-  releaseThreshold = AXIS_SNAP_RELEASE_DISTANCE_PX,
-  lockedFrom: MeasurementPoint | null = null,
-): T | null {
-  if (lockedAxis) {
-    const locked = candidates.reduce<T | null>((closest, candidate) => {
-      if (
-        candidate.axis !== lockedAxis ||
-        (lockedFrom && !areSameMeasurementPoint(candidate.anchor, lockedFrom)) ||
-        candidate.screenDistance > releaseThreshold
-      ) {
-        return closest
-      }
-      return !closest || candidate.screenDistance < closest.screenDistance ? candidate : closest
-    }, null)
-    if (locked) return locked
-  }
-
-  return candidates.reduce<T | null>((closest, candidate) => {
-    if (candidate.screenDistance > threshold) return closest
-    return !closest || candidate.screenDistance < closest.screenDistance ? candidate : closest
-  }, null)
-}
-
-export function measurementVertexSnapAnchors(
-  points: readonly MeasurementPoint[],
-  index: number,
-  polygon: boolean,
-): MeasurementPoint[] {
-  if (!Number.isInteger(index) || index < 0 || index >= points.length || points.length < 2)
-    return []
-  const neighborIndices =
-    polygon && points.length >= 3
-      ? [(index - 1 + points.length) % points.length, (index + 1) % points.length]
-      : [index - 1, index + 1]
-  return Array.from(new Set(neighborIndices))
-    .filter(
-      (neighborIndex) =>
-        neighborIndex >= 0 && neighborIndex < points.length && neighborIndex !== index,
-    )
-    .map((neighborIndex) => [...points[neighborIndex]!] as MeasurementPoint)
-}
-
-export function selectClosestMeasurementVertexIndex(
-  screenDistances: readonly number[],
-  threshold = VERTEX_HANDLE_DISTANCE_PX,
-): number | null {
-  let closestIndex: number | null = null
-  let closestDistance = threshold
-  for (let index = 0; index < screenDistances.length; index += 1) {
-    const distance = screenDistances[index]!
-    if (!Number.isFinite(distance) || distance > closestDistance) continue
-    closestDistance = distance
-    closestIndex = index
-  }
-  return closestIndex
-}
 
 function isMeasurementKind(
   value: unknown,
@@ -303,460 +118,6 @@ export function measurementPolygonSurfacePreference(
     : applyMagneticSnap
       ? { kind: 'horizontal' }
       : null
-}
-
-function isEffectivelyVisible(object: Object3D): boolean {
-  let current: Object3D | null = object
-  while (current) {
-    if (!current.visible) return false
-    current = current.parent
-  }
-  return true
-}
-
-export function isMeasurementSurfaceMaterialVisible(object: Object3D, materialIndex = 0): boolean {
-  const material = (object as Object3D & { material?: Material | Material[] }).material
-  if (!material) return true
-  const hitMaterial = Array.isArray(material) ? material[materialIndex] : material
-  return Boolean(
-    hitMaterial?.visible &&
-      hitMaterial.opacity > 0.001 &&
-      hitMaterial.colorWrite &&
-      hitMaterial.depthTest,
-  )
-}
-
-export function isMeasurementSurfaceEligible(object: Object3D): boolean {
-  let current: Object3D | null = object
-  while (current) {
-    if (current.userData.measurementSurface === false) return false
-    current = current.parent
-  }
-  return true
-}
-
-function nearestRegisteredOwner(
-  object: Object3D,
-  ownerByObject: Map<Object3D, string>,
-): string | null {
-  let current: Object3D | null = object
-  while (current) {
-    const owner = ownerByObject.get(current)
-    if (owner) return owner
-    current = current.parent
-  }
-  return null
-}
-
-export function collectMeasurementSurfaceRoots(
-  scene: Object3D,
-  registeredRoots: readonly Object3D[],
-): Object3D[] {
-  const roots = [...registeredRoots]
-  scene.traverse((object) => {
-    if (object.userData.measurementSurface !== true) return
-    let ancestor: Object3D | null = object
-    while (ancestor) {
-      if (roots.includes(ancestor)) return
-      ancestor = ancestor.parent
-    }
-    roots.push(object)
-  })
-  return roots
-}
-
-function getMeasurementRaycastContext(scene: Object3D): MeasurementRaycastContext {
-  const entries = Array.from(sceneRegistry.nodes.entries())
-  const ownerByObject = new Map(entries.map(([id, object]) => [object, id]))
-  const registeredObjects = new Set(entries.map(([, object]) => object))
-  const nodes = useScene.getState().nodes as Record<string, { type: string } | undefined>
-  const registeredRoots = entries
-    .filter(([id, object]) => {
-      const node = nodes[id]
-      if (!node || node.type === 'measurement' || node.type === 'guide' || node.type === 'scan') {
-        return false
-      }
-      if (!isEffectivelyVisible(object)) return false
-
-      let parent = object.parent
-      while (parent) {
-        if (registeredObjects.has(parent)) return false
-        parent = parent.parent
-      }
-      return true
-    })
-    .map(([, object]) => object)
-
-  return {
-    ownerByObject,
-    roots: collectMeasurementSurfaceRoots(scene, registeredRoots),
-  }
-}
-
-export function castVisibleMeasurementSurface(
-  raycaster: Raycaster,
-  context: MeasurementRaycastContext,
-): WorldSurfaceHit | null {
-  return collectVisibleMeasurementSurfaceHits(raycaster, context)[0] ?? null
-}
-
-function collectVisibleMeasurementSurfaceHits(
-  raycaster: Raycaster,
-  context: MeasurementRaycastContext,
-): WorldSurfaceHit[] {
-  const nodes = useScene.getState().nodes as Record<string, { type: string } | undefined>
-  const intersections = raycaster.intersectObjects(context.roots, true)
-  const hits: WorldSurfaceHit[] = []
-  for (const intersection of intersections) {
-    if (!intersection.face) continue
-    if (
-      !isEffectivelyVisible(intersection.object) ||
-      !isMeasurementSurfaceEligible(intersection.object) ||
-      !isMeasurementSurfaceMaterialVisible(intersection.object, intersection.face.materialIndex)
-    )
-      continue
-    const targetNodeId = nearestRegisteredOwner(intersection.object, context.ownerByObject)
-    if (targetNodeId) {
-      const type = nodes[targetNodeId]?.type
-      if (!type || type === 'measurement' || type === 'guide' || type === 'scan') continue
-    }
-    hits.push({ intersection, targetNodeId })
-  }
-  return hits
-}
-
-export function collectMeasurementAxisSurfaceIntersections(
-  scene: Object3D,
-  levelObject: Object3D,
-  anchor: MeasurementPoint,
-  maxDistance = AXIS_GUIDE_HALF_LENGTH,
-): MeasurementAxisSurfaceIntersection[] {
-  if (!(Number.isFinite(maxDistance) && maxDistance > AXIS_INTERSECTION_MIN_DISTANCE)) return []
-  const context = getMeasurementRaycastContext(scene)
-  if (context.roots.length === 0) return []
-
-  levelObject.updateWorldMatrix(true, false)
-  const origin = levelObject.localToWorld(new Vector3(...anchor))
-  const levelRotation = levelObject.getWorldQuaternion(new Quaternion())
-  const raycaster = new Raycaster()
-  setSurfaceRaycastLayers(raycaster.layers)
-  raycaster.near = 0
-  raycaster.far = maxDistance
-  const intersections: MeasurementAxisSurfaceIntersection[] = []
-
-  for (const axis of ['x', 'y', 'z'] as const) {
-    const localDirection =
-      axis === 'x'
-        ? new Vector3(1, 0, 0)
-        : axis === 'y'
-          ? new Vector3(0, 1, 0)
-          : new Vector3(0, 0, 1)
-    for (const sign of [-1, 1] as const) {
-      const direction = localDirection
-        .clone()
-        .multiplyScalar(sign)
-        .applyQuaternion(levelRotation)
-        .normalize()
-      raycaster.set(
-        origin.clone().addScaledVector(direction, AXIS_INTERSECTION_MIN_DISTANCE),
-        direction,
-      )
-      const hits = collectVisibleMeasurementSurfaceHits(raycaster, context)
-      let accepted = 0
-      for (const hit of hits) {
-        const worldDistance = hit.intersection.point.distanceTo(origin)
-        if (
-          worldDistance < AXIS_INTERSECTION_MIN_DISTANCE ||
-          worldDistance > maxDistance + AXIS_INTERSECTION_MIN_DISTANCE
-        ) {
-          continue
-        }
-        const local = levelObject.worldToLocal(hit.intersection.point.clone())
-        const point: MeasurementPoint = [local.x, local.y, local.z]
-        if (
-          intersections.some(
-            (candidate) =>
-              candidate.axis === axis && measurementDistance(candidate.point, point) < 0.025,
-          )
-        ) {
-          continue
-        }
-        intersections.push({ axis, point })
-        accepted += 1
-        if (accepted >= MAX_AXIS_INTERSECTIONS_PER_DIRECTION) break
-      }
-    }
-  }
-
-  return intersections
-}
-
-export function measurementIntersectionWorldNormal(intersection: Intersection<Object3D>): Vector3 {
-  const object = intersection.object
-  const worldMatrix = object.matrixWorld.clone()
-  const instancedMesh = object as InstancedMesh
-  if (instancedMesh.isInstancedMesh && intersection.instanceId !== undefined) {
-    const instanceMatrix = new Matrix4()
-    instancedMesh.getMatrixAt(intersection.instanceId, instanceMatrix)
-    worldMatrix.multiply(instanceMatrix)
-  }
-  return intersection
-    .face!.normal.clone()
-    .applyNormalMatrix(new Matrix3().getNormalMatrix(worldMatrix))
-    .normalize()
-}
-
-function toLocalSurfaceHit(hit: WorldSurfaceHit, levelObject: Object3D): LocalSurfaceHit {
-  hit.intersection.object.updateWorldMatrix(true, false)
-  levelObject.updateWorldMatrix(true, false)
-
-  const point = levelObject.worldToLocal(hit.intersection.point.clone())
-  const normal = measurementIntersectionWorldNormal(hit.intersection)
-  const inverseLevelRotation = levelObject.getWorldQuaternion(new Quaternion()).invert()
-  normal.applyQuaternion(inverseLevelRotation).normalize()
-
-  return {
-    point: [point.x, point.y, point.z],
-    normal: [normal.x, normal.y, normal.z],
-    targetNodeId: hit.targetNodeId,
-  }
-}
-
-function setRayFromPointer(
-  raycaster: Raycaster,
-  pointer: Vector2,
-  event: MouseEvent | PointerEvent,
-  camera: Camera,
-  canvas: HTMLCanvasElement,
-) {
-  const rect = canvas.getBoundingClientRect()
-  pointer.set(
-    ((event.clientX - rect.left) / rect.width) * 2 - 1,
-    -((event.clientY - rect.top) / rect.height) * 2 + 1,
-  )
-  raycaster.setFromCamera(pointer, camera)
-}
-
-function worldPointScreenDistance(
-  point: Vector3,
-  event: MouseEvent | PointerEvent,
-  camera: Camera,
-  canvas: HTMLCanvasElement,
-): number {
-  const rect = canvas.getBoundingClientRect()
-  const projected = point.clone().project(camera)
-  if (!Number.isFinite(projected.z) || projected.z < -1 || projected.z > 1) {
-    return Number.POSITIVE_INFINITY
-  }
-  const x = rect.left + ((projected.x + 1) / 2) * rect.width
-  const y = rect.top + ((1 - projected.y) / 2) * rect.height
-  return Math.hypot(event.clientX - x, event.clientY - y)
-}
-
-function axisGuideToPoint(
-  axis: MeasurementAxis,
-  from: MeasurementPoint,
-  point: MeasurementPoint,
-  snapped: boolean,
-  proximity = false,
-): MeasurementAxisGuide {
-  const to: MeasurementPoint = [...from]
-  const index = axis === 'x' ? 0 : axis === 'y' ? 1 : 2
-  to[index] = point[index]
-  return {
-    axis,
-    from: [...from],
-    to,
-    snapped,
-    ...(proximity ? { proximity: true } : {}),
-  }
-}
-
-function verifyProjectedSurfacePoint(
-  candidateWorld: Vector3,
-  surfaceNormalWorld: Vector3,
-  raycaster: Raycaster,
-  context: MeasurementRaycastContext,
-): WorldSurfaceHit | null {
-  for (const sign of [-1, 1] as const) {
-    const direction = surfaceNormalWorld.clone().multiplyScalar(-sign)
-    raycaster.set(
-      candidateWorld.clone().addScaledVector(surfaceNormalWorld, SURFACE_VERIFY_HALF_SPAN * sign),
-      direction,
-    )
-    raycaster.near = 0
-    raycaster.far = SURFACE_VERIFY_HALF_SPAN * 2
-    const hit = castVisibleMeasurementSurface(raycaster, context)
-    if (hit && hit.intersection.point.distanceTo(candidateWorld) <= SURFACE_VERIFY_TOLERANCE) {
-      return hit
-    }
-  }
-  return null
-}
-
-export function resolveSurfacePoint(
-  event: MouseEvent | PointerEvent,
-  camera: Camera,
-  canvas: HTMLCanvasElement,
-  raycaster: Raycaster,
-  pointer: Vector2,
-  scene: Object3D,
-  levelObject: Object3D,
-  anchorOrAnchors: MeasurementPoint | readonly MeasurementPoint[] | null,
-  lockedGuide: MeasurementAxisGuide | null = null,
-  planarProximityAnchors: readonly AlignmentAnchor[] = [],
-): { hit: LocalSurfaceHit; guide: MeasurementAxisGuide | null } | null {
-  const context = getMeasurementRaycastContext(scene)
-  if (context.roots.length === 0) return null
-
-  raycaster.near = 0
-  raycaster.far = Number.POSITIVE_INFINITY
-  setRayFromPointer(raycaster, pointer, event, camera, canvas)
-  const rawWorldHit = castVisibleMeasurementSurface(raycaster, context)
-  if (!rawWorldHit) return null
-  const rawHit = toLocalSurfaceHit(rawWorldHit, levelObject)
-  const anchors: readonly MeasurementPoint[] = !anchorOrAnchors
-    ? []
-    : typeof anchorOrAnchors[0] === 'number'
-      ? [anchorOrAnchors as MeasurementPoint]
-      : (anchorOrAnchors as readonly MeasurementPoint[])
-  const supportsPlanarProximity = Math.abs(rawHit.normal[1]) >= 0.65
-  if (anchors.length === 0 && (!supportsPlanarProximity || planarProximityAnchors.length === 0)) {
-    return { hit: rawHit, guide: null }
-  }
-
-  levelObject.updateWorldMatrix(true, false)
-  const levelRotation = levelObject.getWorldQuaternion(new Quaternion())
-  const rawNormalWorld = new Vector3(...rawHit.normal).applyQuaternion(levelRotation).normalize()
-  const projectedCandidates = [
-    ...anchors.flatMap((anchor) =>
-      projectMeasurementPointToAxes(anchor, rawHit.point).map((candidate) => ({
-        ...candidate,
-        anchor,
-        proximity: false,
-      })),
-    ),
-    ...(supportsPlanarProximity
-      ? planarProximityAnchors.flatMap((proximityAnchor) => {
-          const anchor: MeasurementPoint = [proximityAnchor.x, rawHit.point[1], proximityAnchor.z]
-          return projectMeasurementPointToPlanarAxes(anchor, rawHit.point).map((candidate) => ({
-            ...candidate,
-            anchor,
-            proximity: true,
-          }))
-        })
-      : []),
-  ].map((candidate) => {
-    const candidateWorld = levelObject.localToWorld(new Vector3(...candidate.point))
-    return {
-      ...candidate,
-      candidateWorld,
-      screenDistance: worldPointScreenDistance(candidateWorld, event, camera, canvas),
-      verified: false,
-      verifiedHit: null as WorldSurfaceHit | null,
-    }
-  })
-  const candidateToVerify = selectAxisCandidateForSurfaceVerification(
-    projectedCandidates,
-    AXIS_SNAP_DISTANCE_PX,
-    lockedGuide?.axis ?? null,
-    AXIS_SNAP_RELEASE_DISTANCE_PX,
-    lockedGuide?.from ?? null,
-  )
-  if (candidateToVerify) {
-    const verifiedHit = verifyProjectedSurfacePoint(
-      candidateToVerify.candidateWorld,
-      rawNormalWorld,
-      raycaster,
-      {
-        ownerByObject: context.ownerByObject,
-        roots: [rawWorldHit.intersection.object],
-      },
-    )
-    candidateToVerify.verified = verifiedHit !== null
-    candidateToVerify.verifiedHit = verifiedHit
-  }
-  const selected = selectClosestAxisCandidate(
-    projectedCandidates,
-    AXIS_SNAP_DISTANCE_PX,
-    lockedGuide?.axis ?? null,
-    AXIS_SNAP_RELEASE_DISTANCE_PX,
-    lockedGuide?.from ?? null,
-  )
-
-  if (selected) {
-    if (selected.verifiedHit) {
-      const surfaceHit = toLocalSurfaceHit(selected.verifiedHit, levelObject)
-      const guide = axisGuideToPoint(
-        selected.axis,
-        selected.anchor!,
-        selected.point,
-        true,
-        selected.proximity,
-      )
-      return { hit: { ...surfaceHit, point: [...selected.point] }, guide }
-    }
-  }
-
-  const passive = projectedCandidates
-    .filter(
-      (candidate) =>
-        !candidate.proximity || candidate.screenDistance <= PROXIMITY_GUIDE_DISTANCE_PX,
-    )
-    .reduce<(typeof projectedCandidates)[number] | null>(
-      (closest, candidate) =>
-        !closest || candidate.screenDistance < closest.screenDistance ? candidate : closest,
-      null,
-    )
-  return {
-    hit: rawHit,
-    guide: passive
-      ? axisGuideToPoint(passive.axis, passive.anchor!, passive.point, false, passive.proximity)
-      : null,
-  }
-}
-
-export function associateSurfaceHit(
-  hit: LocalSurfaceHit,
-  maxDistance = SEMANTIC_FEATURE_SNAP_DISTANCE,
-): LocalSurfaceHit & {
-  anchor?: MeasurementFeatureAnchor
-  semantic?: {
-    label: string
-    length: number | null
-    snapKind: MeasurementSnapKind
-  }
-} {
-  if (!hit.targetNodeId) return hit
-  const nodes = useScene.getState().nodes
-  const node = nodes[hit.targetNodeId as AnyNodeId]
-  if (!node) return hit
-  const match = matchMeasurementFeatureForNode(
-    node,
-    (id) => nodes[id],
-    hit.point,
-    maxDistance,
-    nodes,
-  )
-  if (!match) return hit
-  return {
-    ...hit,
-    point: match.point,
-    anchor: {
-      kind: 'feature',
-      reference: {
-        nodeId: node.id,
-        featureId: match.feature.id,
-        parameters: match.parameters,
-      },
-      fallback: match.point,
-    },
-    semantic: {
-      label: match.feature.label,
-      length: measurementFeatureLength(match.feature),
-      snapKind: match.feature.snapKind,
-    },
-  }
 }
 
 export function closestMeasurementExtrusionHeight(
@@ -824,31 +185,6 @@ function shouldIgnoreKeyboardTarget(target: EventTarget | null): boolean {
       target instanceof HTMLInputElement ||
       target instanceof HTMLTextAreaElement)
   )
-}
-
-function localToPreviewFrame(
-  levelObject: Object3D,
-  buildingObject: Object3D | null,
-  point: MeasurementPoint,
-): Vector3 {
-  const worldPoint = levelObject.localToWorld(new Vector3(...point))
-  return buildingObject ? buildingObject.worldToLocal(worldPoint) : worldPoint
-}
-
-export function localNormalToPreviewFrame(
-  levelObject: Object3D,
-  buildingObject: Object3D | null,
-  normal: MeasurementPoint,
-): Vector3 {
-  levelObject.updateWorldMatrix(true, false)
-  buildingObject?.updateWorldMatrix(true, false)
-  const result = new Vector3(...normal).applyQuaternion(
-    levelObject.getWorldQuaternion(new Quaternion()),
-  )
-  if (buildingObject) {
-    result.applyQuaternion(buildingObject.getWorldQuaternion(new Quaternion()).invert())
-  }
-  return result.normalize()
 }
 
 function midpoint(start: MeasurementPoint, end: MeasurementPoint): MeasurementPoint {
@@ -965,36 +301,6 @@ function DraftLine({
   )
 }
 
-function useScreenSizedGroup(radiusPx: number, maxScale: number) {
-  const ref = useRef<Group>(null)
-  const worldPosition = useMemo(() => new Vector3(), [])
-  const cameraSpacePosition = useMemo(() => new Vector3(), [])
-
-  useFrame(({ camera, size }) => {
-    const group = ref.current
-    if (!group) return
-    group.getWorldPosition(worldPosition)
-    let worldUnitsPerPixel = 0.01
-    if ((camera as PerspectiveCamera).isPerspectiveCamera) {
-      const perspective = camera as PerspectiveCamera
-      const cameraDepth = Math.abs(
-        cameraSpacePosition.copy(worldPosition).applyMatrix4(perspective.matrixWorldInverse).z,
-      )
-      worldUnitsPerPixel =
-        (2 * cameraDepth * Math.tan(MathUtils.degToRad(perspective.getEffectiveFOV() * 0.5))) /
-        Math.max(size.height, 1)
-    } else if ((camera as OrthographicCamera).isOrthographicCamera) {
-      const orthographic = camera as OrthographicCamera
-      worldUnitsPerPixel =
-        (orthographic.top - orthographic.bottom) / Math.max(orthographic.zoom * size.height, 1)
-    }
-    const scale = worldUnitsPerPixel * radiusPx
-    if (Number.isFinite(scale)) group.scale.setScalar(MathUtils.clamp(scale, 0.002, maxScale))
-  })
-
-  return ref
-}
-
 function AxisSurfaceIntersectionMarker({
   active,
   axis,
@@ -1009,7 +315,8 @@ function AxisSurfaceIntersectionMarker({
   position: Vector3
 }) {
   const emphasis = locked ? 1.35 : active ? 1.16 : 1
-  const ref = useScreenSizedGroup(AXIS_INTERSECTION_MARKER_RADIUS_PX * emphasis, 0.32)
+  const ref = useRef<Group>(null)
+  useScreenSizedGroup(ref, AXIS_INTERSECTION_MARKER_RADIUS_PX * emphasis, 0.002, 0.32)
   const rotation = useMemo(
     () =>
       new Quaternion().setFromUnitVectors(
@@ -1089,7 +396,8 @@ function SurfaceReticle({
   position: Vector3
   snappedAxis: MeasurementAxis | null
 }) {
-  const ref = useScreenSizedGroup(SURFACE_RETICLE_RADIUS_PX, 0.5)
+  const ref = useRef<Group>(null)
+  useScreenSizedGroup(ref, SURFACE_RETICLE_RADIUS_PX, 0.002, 0.5)
   const rotation = useMemo(
     () =>
       new Quaternion().setFromUnitVectors(
@@ -1369,7 +677,7 @@ const MeasurementDraftPreview: FC<{
   const unit = useViewer((state) => state.unit)
   const metricNotation = useViewer((state) => state.metricNotation)
   const axisIntersectionCache = useRef<{
-    intersections: QueriedAxisSurfaceIntersection[]
+    intersections: MeasurementAxisSurfaceIntersection[]
     key: string
     timestamp: number
   } | null>(null)
@@ -1774,18 +1082,7 @@ export const MeasurementTool: FC = () => {
   const kind = isMeasurementKind(storedKind) ? storedKind : 'distance'
   const raycaster = useRef(new Raycaster())
   const pointer = useRef(new Vector2())
-  const vertexGesture = useRef<{
-    pointerId: number
-    source: 'vertex' | 'midpoint'
-    index: number
-    startX: number
-    startY: number
-    engaged: boolean
-    previousInputDragging: boolean
-    previousCursor: string
-  } | null>(null)
-  const suppressNextClick = useRef(false)
-  const cancelVertexGesture = useRef<() => void>(() => {})
+  const heldPoint = useRef<HeldPress | null>(null)
   const surfaceQuery = useMemo(() => createMeasurementSurfaceQuerySession(scene), [scene])
 
   useEffect(() => {
@@ -1795,14 +1092,14 @@ export const MeasurementTool: FC = () => {
   useEffect(() => () => surfaceQuery.dispose(), [surfaceQuery])
 
   useEffect(() => {
-    cancelVertexGesture.current()
+    heldPoint.current?.cancel()
     useMeasurementDraft.getState().setKind(kind)
   }, [kind])
 
   useEffect(() => {
     const draft = useMeasurementDraft.getState()
     if (draft.levelId && draft.levelId !== currentLevelId) {
-      cancelVertexGesture.current()
+      heldPoint.current?.cancel()
       draft.reset()
     }
   }, [currentLevelId])
@@ -1825,7 +1122,7 @@ export const MeasurementTool: FC = () => {
       const owner = draft.owner
       if (!owner) return
       markToolCancelConsumed()
-      cancelVertexGesture.current()
+      heldPoint.current?.cancel()
       handleMeasurementDraftEscape(owner, owner === '2d' ? [0, 1, 0] : undefined)
     }
     emitter.on('tool:cancel', onCancel)
@@ -1863,7 +1160,7 @@ export const MeasurementTool: FC = () => {
       event: MouseEvent | PointerEvent,
       levelObject: Object3D,
       points: readonly MeasurementPoint[],
-      threshold = VERTEX_HANDLE_DISTANCE_PX,
+      threshold = TUNING.measure.pointPx,
     ) =>
       selectClosestMeasurementVertexIndex(
         points.map((point) =>
@@ -1877,23 +1174,6 @@ export const MeasurementTool: FC = () => {
         threshold,
       )
 
-    const clearVertexGesture = (finish: boolean) => {
-      const gesture = vertexGesture.current
-      if (!gesture) return
-      if (gesture.engaged) {
-        const draft = useMeasurementDraft.getState()
-        if (finish) draft.finishVertexDrag('3d')
-        else draft.cancelVertexDrag('3d')
-        useViewer.getState().setInputDragging(gesture.previousInputDragging)
-      }
-      document.body.style.cursor = gesture.previousCursor
-      if (canvas.hasPointerCapture?.(gesture.pointerId)) {
-        canvas.releasePointerCapture(gesture.pointerId)
-      }
-      vertexGesture.current = null
-    }
-    cancelVertexGesture.current = () => clearVertexGesture(false)
-
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0 || useViewer.getState().cameraDragging) return
       const draft = useMeasurementDraft.getState()
@@ -1901,7 +1181,7 @@ export const MeasurementTool: FC = () => {
       if (draft.kind === 'distance') return
       const levelObject = getLevelObject()
       if (!levelObject) return
-      const threshold = event.pointerType === 'touch' ? 22 : VERTEX_HANDLE_DISTANCE_PX
+      const threshold = event.pointerType === 'touch' ? 22 : TUNING.measure.pointPx
       const vertexIndex = closestVertexIndex(event, levelObject, draft.points, threshold)
       const midpointIndex =
         vertexIndex === null
@@ -1909,22 +1189,46 @@ export const MeasurementTool: FC = () => {
               event,
               levelObject,
               measurementPolygonMidpoints(draft.points).map((midpoint) => midpoint.point),
-              event.pointerType === 'touch' ? 18 : MIDPOINT_HANDLE_DISTANCE_PX,
+              event.pointerType === 'touch' ? 18 : TUNING.measure.middlePx,
             )
           : null
       if (vertexIndex === null && midpointIndex === null) return
       consume(event)
-      canvas.setPointerCapture?.(event.pointerId)
-      vertexGesture.current = {
-        pointerId: event.pointerId,
+      heldPoint.current = holdMeasurementPoint({
+        owner: '3d',
+        press: event,
         source: vertexIndex !== null ? 'vertex' : 'midpoint',
         index: vertexIndex ?? midpointIndex!,
-        startX: event.clientX,
-        startY: event.clientY,
-        engaged: false,
-        previousInputDragging: useViewer.getState().inputDragging,
-        previousCursor: document.body.style.cursor,
-      }
+        read: (move, anchorOrAnchors) => {
+          const { kind, collectionPlane, axisGuide } = useMeasurementDraft.getState()
+          const applyMagneticSnap = !move.altKey
+          const resolved = surfaceQuery.resolvePointer({
+            event: move,
+            camera,
+            canvas,
+            levelObject,
+            anchorOrAnchors,
+            lockedGuide: applyMagneticSnap && axisGuide?.snapped ? axisGuide : null,
+            planarProximityAnchors: getPlanarProximityAnchors(),
+            surfacePreference: measurementPolygonSurfacePreference(
+              kind,
+              collectionPlane,
+              applyMagneticSnap,
+            ),
+            applyMagneticSnap,
+            showAlignmentGuides: isAlignmentGuideActive(),
+          })
+          return (
+            resolved && {
+              hit: associateSurfaceHit(
+                resolved.hit,
+                applyMagneticSnap ? TUNING.measure.feature : SURFACE_VERIFY_TOLERANCE,
+              ),
+              guide: resolved.guide,
+            }
+          )
+        },
+      })
     }
 
     const onPointerMove = (event: PointerEvent) => {
@@ -1933,75 +1237,7 @@ export const MeasurementTool: FC = () => {
       const levelObject = getLevelObject()
       if (!levelObject) return
 
-      const gesture = vertexGesture.current
-      if (gesture?.pointerId === event.pointerId) {
-        consume(event)
-        if (!gesture.engaged) {
-          if (
-            Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) <
-            VERTEX_DRAG_ACTIVATION_PX
-          ) {
-            return
-          }
-          const began =
-            gesture.source === 'vertex'
-              ? draft.beginVertexDrag('3d', gesture.index)
-              : draft.beginMidpointVertexDrag('3d', gesture.index)
-          if (!began) {
-            clearVertexGesture(false)
-            return
-          }
-          if (gesture.source === 'midpoint') gesture.index += 1
-          gesture.engaged = true
-          useViewer.getState().setInputDragging(true)
-          document.body.style.cursor = 'grabbing'
-        }
-
-        const activeDraft = useMeasurementDraft.getState()
-        const anchors = measurementVertexSnapAnchors(
-          activeDraft.points,
-          gesture.index,
-          activeDraft.kind === 'area' ||
-            activeDraft.kind === 'perimeter' ||
-            activeDraft.kind === 'volume',
-        )
-        const applyMagneticSnap = !event.altKey
-        const resolved = surfaceQuery.resolvePointer({
-          event,
-          camera,
-          canvas,
-          levelObject,
-          anchorOrAnchors: anchors,
-          lockedGuide:
-            applyMagneticSnap && activeDraft.axisGuide?.snapped ? activeDraft.axisGuide : null,
-          planarProximityAnchors: getPlanarProximityAnchors(),
-          surfacePreference: measurementPolygonSurfacePreference(
-            activeDraft.kind,
-            activeDraft.collectionPlane,
-            applyMagneticSnap,
-          ),
-          applyMagneticSnap,
-          showAlignmentGuides: isAlignmentGuideActive(),
-        })
-        if (resolved) {
-          const hit = associateSurfaceHit(
-            resolved.hit,
-            applyMagneticSnap ? SEMANTIC_FEATURE_SNAP_DISTANCE : SURFACE_VERIFY_TOLERANCE,
-          )
-          activeDraft.updateDraggedVertex(
-            '3d',
-            {
-              point: hit.point,
-              normal: hit.normal,
-              targetNodeId: hit.targetNodeId,
-              anchor: hit.anchor,
-              semantic: hit.semantic,
-            },
-            resolved.guide,
-          )
-        }
-        return
-      }
+      if (heldPoint.current?.active) return
 
       if (draft.owner === '3d' && draft.stage === 'extruding' && draft.baseNormal) {
         const height = extrusionHeightFromPointer(
@@ -2041,7 +1277,7 @@ export const MeasurementTool: FC = () => {
         resolved
           ? associateSurfaceHit(
               resolved.hit,
-              applyMagneticSnap ? SEMANTIC_FEATURE_SNAP_DISTANCE : SURFACE_VERIFY_TOLERANCE,
+              applyMagneticSnap ? TUNING.measure.feature : SURFACE_VERIFY_TOLERANCE,
             )
           : null,
         resolved?.guide ?? null,
@@ -2049,35 +1285,10 @@ export const MeasurementTool: FC = () => {
     }
 
     const onPointerLeave = () => {
-      if (vertexGesture.current) return
+      if (heldPoint.current?.active) return
       const draft = useMeasurementDraft.getState()
       if (draft.stage !== 'collecting') return
       if (!draft.owner || draft.owner === '3d') draft.setHover('3d', null)
-    }
-
-    const onPointerUp = (event: PointerEvent) => {
-      const gesture = vertexGesture.current
-      if (!gesture || gesture.pointerId !== event.pointerId) return
-      consume(event)
-      const wasEngaged = gesture.engaged
-      const source = gesture.source
-      const vertexIndex = gesture.index
-      clearVertexGesture(true)
-      if (!wasEngaged && source === 'vertex') {
-        const draft = useMeasurementDraft.getState()
-        if (vertexIndex === 0 && draft.points.length >= 3) finishMeasurementDraft('3d')
-      }
-      suppressNextClick.current = true
-      setTimeout(() => {
-        suppressNextClick.current = false
-      }, 300)
-    }
-
-    const onPointerCancel = (event: PointerEvent) => {
-      const gesture = vertexGesture.current
-      if (!gesture || gesture.pointerId !== event.pointerId) return
-      consume(event)
-      clearVertexGesture(false)
     }
 
     const onClick = (event: MouseEvent) => {
@@ -2085,10 +1296,6 @@ export const MeasurementTool: FC = () => {
       const draft = useMeasurementDraft.getState()
       if (draft.owner && draft.owner !== '3d') return
       consume(event)
-      if (suppressNextClick.current) {
-        suppressNextClick.current = false
-        return
-      }
       if (event.detail > 1) return
 
       if (draft.owner === '3d' && draft.stage === 'extruding') {
@@ -2127,7 +1334,7 @@ export const MeasurementTool: FC = () => {
       if (!resolved) return
       const hit = associateSurfaceHit(
         resolved.hit,
-        applyMagneticSnap ? SEMANTIC_FEATURE_SNAP_DISTANCE : SURFACE_VERIFY_TOLERANCE,
+        applyMagneticSnap ? TUNING.measure.feature : SURFACE_VERIFY_TOLERANCE,
       )
       if (!draft.addPoint('3d', hit.point, hit.anchor, hit.normal)) return
       if (useMeasurementDraft.getState().stage === 'ready') commitMeasurementDraft('3d')
@@ -2138,10 +1345,6 @@ export const MeasurementTool: FC = () => {
       if (draft.owner !== '3d' || draft.stage !== 'collecting') return
       if (draft.kind === 'distance' || draft.kind === 'angle') return
       consume(event)
-      if (suppressNextClick.current) {
-        suppressNextClick.current = false
-        return
-      }
       finishMeasurementDraft('3d')
     }
 
@@ -2161,29 +1364,20 @@ export const MeasurementTool: FC = () => {
       }
     }
 
-    const onBlur = () => clearVertexGesture(false)
-
     canvas.addEventListener('pointerdown', onPointerDown, true)
     canvas.addEventListener('pointermove', onPointerMove, true)
-    canvas.addEventListener('pointerup', onPointerUp, true)
-    canvas.addEventListener('pointercancel', onPointerCancel, true)
     canvas.addEventListener('pointerleave', onPointerLeave, true)
     canvas.addEventListener('click', onClick, true)
     canvas.addEventListener('dblclick', onDoubleClick, true)
     document.addEventListener('keydown', onKeyDown, true)
-    window.addEventListener('blur', onBlur)
     return () => {
-      cancelVertexGesture.current = () => {}
-      clearVertexGesture(false)
+      heldPoint.current?.cancel('unmount')
       canvas.removeEventListener('pointerdown', onPointerDown, true)
       canvas.removeEventListener('pointermove', onPointerMove, true)
-      canvas.removeEventListener('pointerup', onPointerUp, true)
-      canvas.removeEventListener('pointercancel', onPointerCancel, true)
       canvas.removeEventListener('pointerleave', onPointerLeave, true)
       canvas.removeEventListener('click', onClick, true)
       canvas.removeEventListener('dblclick', onDoubleClick, true)
       document.removeEventListener('keydown', onKeyDown, true)
-      window.removeEventListener('blur', onBlur)
     }
   }, [camera, currentLevelId, gl, surfaceQuery])
 

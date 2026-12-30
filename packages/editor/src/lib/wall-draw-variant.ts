@@ -1,14 +1,9 @@
-import {
-  emitter,
-  type MessageDescriptor,
-  railingWallDefaults,
-  useScene,
-  type WallNode,
-} from '@pascal-app/core'
+import { type MessageDescriptor, useScene, type WallNode } from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
 import { create } from 'zustand'
 import useEditor from '../store/use-editor'
 import type { ContinuationMode } from './continuation'
+import { dropDrawing } from './drawing-family-preview'
 import { levelSeparatorLines } from './separator-lines'
 
 /**
@@ -67,9 +62,6 @@ export const WALL_DRAW_VARIANTS: readonly WallDrawVariantInfo[] = [
   },
 ]
 
-export const WALL_DRAW_IDLE_CAPTION =
-  'Pick a shape to start. Every room brings its own walls, floor and ceiling.'
-
 export function getWallDrawVariantInfo(variant: WallDrawVariant): WallDrawVariantInfo {
   return WALL_DRAW_VARIANTS.find((info) => info.id === variant) ?? WALL_DRAW_VARIANTS[1]!
 }
@@ -95,7 +87,7 @@ export function selectWallDrawVariant(variant: WallDrawVariant): void {
   const editor = useEditor.getState()
   const { mode } = getWallDrawVariantInfo(variant)
   if (editor.getContinuation('wall') === mode) return
-  if (editor.mode === 'build' && editor.tool === 'wall') emitter.emit('tool:cancel')
+  dropDrawing()
   editor.setContinuation('wall', mode)
 }
 
@@ -151,8 +143,7 @@ export function useWallKind(): WallKind {
 export function selectWallKind(kind: WallKind): void {
   const lineKind = kind === 'standard' ? null : kind
   if (getWallLineKind() === lineKind) return
-  const editor = useEditor.getState()
-  if (editor.mode === 'build' && editor.tool === 'wall') emitter.emit('tool:cancel')
+  dropDrawing()
   useWallLineKindStore.setState({ lineKind })
 }
 
@@ -177,16 +168,4 @@ export function subscribeWallKindReset(): () => void {
 export function invisibleWallDraftSnapLines(): WallNode[] {
   if (getWallLineKind() !== 'invisible') return []
   return levelSeparatorLines(useScene.getState().nodes, useViewer.getState().selection.levelId)
-}
-
-/**
- * The thickness the wall tool's drafts draw at: an invisible wall's line, a railing's, a
- * placed preset's (`toolDefaults.wall`), else `fallback` (a plain wall).
- */
-export function useWallDraftThickness(fallback: number): number {
-  const lineKind = useWallLineKindStore((state) => state.lineKind)
-  const seeded = useEditor((state) => state.toolDefaults.wall?.thickness)
-  if (lineKind === 'invisible') return INVISIBLE_WALL_DRAFT_THICKNESS
-  if (lineKind === 'railing') return railingWallDefaults().thickness
-  return typeof seeded === 'number' ? seeded : fallback
 }

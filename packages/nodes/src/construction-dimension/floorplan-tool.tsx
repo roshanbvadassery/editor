@@ -15,14 +15,17 @@ import {
   getArcPlanPoint,
   getWallArcData,
   getWallCurveFrameAt,
+  isNativeWall,
   type MeasurementAnchor,
   type MeasurementFeatureAnchor,
   type MeasurementPoint,
   nodeRegistry,
+  TUNING,
   type WallNode,
 } from '@pascal-app/core'
 import {
   clearSurfacePlanSnapFeedback,
+  clientToPlan,
   FloorplanGeometryRenderer,
   type FloorplanToolContext,
   isGridSnapActive,
@@ -40,8 +43,6 @@ import {
   resolveCircularConstructionDimensionLayout,
 } from './geometry'
 
-const SEMANTIC_SNAP_DISTANCE = 0.2
-const SEMANTIC_BYPASS_DISTANCE = 0.012
 const MIN_DIMENSION_LENGTH = 0.001
 const MIN_ARC_SWEEP = 1e-6
 
@@ -88,7 +89,7 @@ function associatePoint(
 ): AssociatedPoint {
   if (!targetNodeId) return { anchor: point, point, semantic: false, targetNodeId: null }
   const node = nodes[targetNodeId as AnyNodeId]
-  const contribution = node ? nodeRegistry.get(node.type)?.measurement : undefined
+  const contribution = node ? nodeRegistry.forNode(node)?.measurement : undefined
   if (!(node && contribution)) return { anchor: point, point, semantic: false, targetNodeId }
   const context = geometryContext(node, nodes)
   const features = contribution.features(node, context)
@@ -108,13 +109,6 @@ function associatePoint(
     fallback: match.point,
   }
   return { anchor, point: match.point, semantic: true, targetNodeId }
-}
-
-function clientToPlanPoint(group: SVGGElement, clientX: number, clientY: number) {
-  const matrix = group.getScreenCTM()
-  if (!matrix) return null
-  const local = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse())
-  return [local.x, 0, local.y] satisfies MeasurementPoint
 }
 
 function registryTargetNodeId(target: EventTarget | null): string | null {
@@ -457,17 +451,17 @@ export function FloorplanConstructionDimensionToolLayer({
       event.stopImmediatePropagation()
     }
     const resolveEvent = (event: MouseEvent | PointerEvent): AssociatedPoint | null => {
-      const raw = clientToPlanPoint(group, event.clientX, event.clientY)
+      const raw = clientToPlan(event.clientX, event.clientY, group)
       if (!raw) return null
       const forceFree = event.altKey
       const gridStep = !forceFree && isGridSnapActive() ? gridSnapStep : 0
       const fallbackPoint: [number, number] =
         gridStep > 0
-          ? [Math.round(raw[0] / gridStep) * gridStep, Math.round(raw[2] / gridStep) * gridStep]
-          : [raw[0], raw[2]]
+          ? [Math.round(raw[0] / gridStep) * gridStep, Math.round(raw[1] / gridStep) * gridStep]
+          : [raw[0], raw[1]]
       const magnetic = !forceFree && isMagneticSnapActive()
       const surface = resolveSurfacePlanPointSnap({
-        rawPoint: [raw[0], raw[2]],
+        rawPoint: [raw[0], raw[1]],
         fallbackPoint,
         levelId: activeLevelId,
         align: false,
@@ -478,7 +472,7 @@ export function FloorplanConstructionDimensionToolLayer({
       return associatePoint(
         point,
         targetNodeId,
-        magnetic ? SEMANTIC_SNAP_DISTANCE : SEMANTIC_BYPASS_DISTANCE,
+        magnetic ? TUNING.measure.feature : TUNING.measure.featureFree,
         sceneApi.nodes(),
       )
     }
@@ -561,7 +555,7 @@ export function FloorplanConstructionDimensionToolLayer({
         ? sceneApi.get(associated.targetNodeId as AnyNodeId)
         : undefined
       const curvedWallDraft =
-        current.points.length === 0 && targetNode?.type === 'wall'
+        current.points.length === 0 && isNativeWall(targetNode)
           ? buildCurvedWallConstructionDimensionDraft(targetNode, dimensionMode)
           : null
       if (curvedWallDraft) {

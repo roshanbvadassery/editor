@@ -1,5 +1,4 @@
-import { type AssetInput, isObject } from '@pascal-app/core'
-import { Euler, Matrix3, type Matrix4, Quaternion, Vector3 } from 'three'
+import { isObject, TUNING } from '@pascal-app/core'
 import { resolveSnapFlags } from '../../../lib/snapping-mode'
 import useEditor, { getActiveSnappingMode } from '../../../store/use-editor'
 
@@ -11,8 +10,6 @@ function getGridSnapStep(): number {
   return resolveSnapFlags(getActiveSnappingMode()).grid ? useEditor.getState().gridSnapStep : 0
 }
 
-const ROTATION_QUANTUM = Math.PI / 4
-
 /**
  * R/T rotation: round the current angle to the nearest 45° then step ONE
  * increment in `direction` (+1 / -1), so the node always lands on a clean 45°
@@ -20,7 +17,7 @@ const ROTATION_QUANTUM = Math.PI / 4
  * blind ±45° from an arbitrary angle.
  */
 export function steppedRotation(current: number, direction: 1 | -1): number {
-  return (Math.round(current / ROTATION_QUANTUM) + direction) * ROTATION_QUANTUM
+  return (Math.round(current / TUNING.turn.key) + direction) * TUNING.turn.key
 }
 
 function positiveModulo(value: number, divisor: number): number {
@@ -51,34 +48,6 @@ export function snapToHalf(value: number, step = getGridSnapStep()): number {
 export function snapUpToGridStep(value: number, step = getGridSnapStep()): number {
   if (step <= 0) return value
   return Math.max(step, Math.ceil(value / step) * step)
-}
-
-/**
- * Expand an item's scaled dimensions up to the active grid step on the axes
- * the placement grid covers. Used for the placement wireframe, snap math, and
- * collision against the draft so a small item visually reserves a full grid
- * cell.
- *
- * - Floor / ceiling / item-surface: X + Z (footprint) expand; Y stays exact.
- * - Wall / wall-side: X (along wall) + Y (height) expand; Z (depth) stays exact
- *   so wall-thickness offsets aren't disturbed.
- */
-export function getGridAlignedDimensions(
-  scaledDims: [number, number, number],
-  attachTo: AssetInput['attachTo'] | null | undefined,
-  step = getGridSnapStep(),
-): [number, number, number] {
-  const [w, h, d] = scaledDims
-  if (attachTo === 'wall' || attachTo === 'wall-side') {
-    return [snapUpToGridStep(w, step), snapUpToGridStep(h, step), d]
-  }
-  return [snapUpToGridStep(w, step), h, snapUpToGridStep(d, step)]
-}
-
-export function getDetachedAttachmentPreviewLift(
-  attachTo: AssetInput['attachTo'] | null | undefined,
-): number {
-  return attachTo ? 0.45 : 0
 }
 
 /**
@@ -124,29 +93,4 @@ export function stripTransient(meta: any): any {
   delete nextMeta.isNew
   delete nextMeta.isTransient
   return nextMeta
-}
-
-const _up = new Vector3(0, 1, 0)
-const _normal = new Vector3()
-const _quat = new Quaternion()
-const _euler = new Euler()
-
-/**
- * Compute euler rotation that tilts an item so its local +Y aligns with a
- * roof surface normal. The normal is in the hit mesh's local space and is
- * transformed to world space via the mesh's matrixWorld.
- */
-export function calculateRoofRotation(
-  normal: [number, number, number] | undefined,
-  objectMatrixWorld: Matrix4,
-): [number, number, number] {
-  if (!normal) return [0, 0, 0]
-
-  _normal.set(normal[0], normal[1], normal[2])
-  _normal.applyNormalMatrix(new Matrix3().getNormalMatrix(objectMatrixWorld)).normalize()
-
-  _quat.setFromUnitVectors(_up, _normal)
-  _euler.setFromQuaternion(_quat, 'XYZ')
-
-  return [_euler.x, _euler.y, _euler.z]
 }

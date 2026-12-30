@@ -1,4 +1,5 @@
 export {
+  type BuildUpPatch,
   type CutOpeningInput,
   canDetachPart,
   cutOpening,
@@ -8,10 +9,14 @@ export {
   type DetachPartResult,
   defineElementType,
   detachPart,
+  duplicateElementType,
   type ElementOpResult,
   type ExplicitPlacementInput,
+  elementBuildUp,
   type HostedPolicy,
+  linkElementType,
   type OverridePlacementResult,
+  overrideElementBuildUp,
   overridePlacement,
   type PlaceElementInput,
   type PlaceElementSetInput,
@@ -22,6 +27,7 @@ export {
   type SetRepetitionResult,
   setRepetition,
   type UpdateElementTypePatch,
+  unlinkElementType,
   updateElementType,
 } from './element-ops'
 export {
@@ -31,7 +37,7 @@ export {
   ownedGeometryOutput,
 } from './geometry-worker'
 export type { HistoryToken } from './history'
-export { sceneLoadStages } from './load-stages'
+export { type LoadBatch, loadPackets, sceneLoadStages } from './load-stages'
 export { loadSceneProgressively } from './progressive-load'
 export { RevisionConflictError, SceneDocument } from './scene-document'
 export {
@@ -51,7 +57,6 @@ export type {
   DocumentTx,
   Preview,
   Revision,
-  SceneDocumentOptions,
 } from './types'
 export {
   createDocumentWorkerHandler,

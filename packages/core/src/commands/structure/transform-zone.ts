@@ -1,10 +1,17 @@
+import { settleCopiedTop } from '../../intent/copy'
 import { polygonCentroid } from '../../lib/polygon-label'
 import { getRoomBaseElevation } from '../../lib/room-floor-feasibility'
 import { extractRooms } from '../../lib/room-graph'
+import type { BoundaryNode } from '../../lib/room-topology-index'
+import { isRoomBoundary } from '../../registry/room-boundaries'
 import type { AnyNode, WallNode, ZoneNode } from '../../schema'
+import { isNativeSlab, isNativeStair, isNativeWall } from '../../schema/element-base-kinds'
+import { resolveCeilingHeight } from '../../services/level-height'
 import { isDerivedNode } from '../../store/derived-node-guard'
+import { projectRoomJoins } from '../../systems/wall/wall-authoring'
 import { getWallCurveFrameAt, getWallCurveLength } from '../../systems/wall/wall-curve'
 import { planWallDivision } from '../../systems/wall/wall-operations'
+import { remapElementReferences } from '../../utils/clone-scene-graph'
 import type { CeilingHostAssignment, SupportHostAssignment } from './apply-zone-transform'
 import {
   applyToScratch,
@@ -29,6 +36,8 @@ import {
   repairTransformChildren,
 } from './zone-transform-content'
 import {
+  attachedToPiece,
+  attachmentStation,
   collinearOverlap,
   splitCollinearWalls,
   wallAttachments,
@@ -119,7 +128,7 @@ export function planZoneTransform(
   const materialCopies = new Set<string>()
   for (const boundaryId of boundaryIds) {
     const original = nodes[boundaryId]
-    if (!original || (original.type !== 'wall' && original.type !== 'separator')) continue
+    if (!isRoomBoundary(original)) continue
     const spans = face.spans.filter((span) => span.boundaryId === boundaryId)
     const opposite = allFaces
       .filter((other) => other.id !== face.id)
@@ -156,16 +165,14 @@ export function planZoneTransform(
       const splits = [...new Set(ranges.flatMap((range) => [range.lo, range.hi]))]
         .filter((t) => t > 1e-6 && t < 1 - 1e-6)
         .sort((a, b) => b - a)
-      if (original.type === 'wall') {
-        const blocked = clearOpeningCuts(scratch, original, splits, input.force ?? false)
-        if (blocked) return { changes: [], conflicts: [blocked], idMap: {}, zoneId: zone.id }
-      }
+      const blocked = clearOpeningCuts(scratch, original, splits, input.force ?? false)
+      if (blocked) return { changes: [], conflicts: [blocked], idMap: {}, zoneId: zone.id }
       try {
         for (const t of splits) {
           const first = segments[0]!,
             current = scratch[first.id] as typeof original
           let id: string
-          if (current.type === 'wall') {
+          if (isNativeWall(current)) {
             const division = planWallDivision(
               scratch,
               current.id,
@@ -175,10 +182,14 @@ export function planZoneTransform(
             scratch = applyToScratch(scratch, division.changes)
             id = division.changes.create[0]!.node.id
           } else {
-            id = mintId('separator')
+            id = mintId(original.type)
             const point = at(original.start, original.end, t)
-            scratch[id] = { ...current, id: id as typeof current.id, start: point }
+            scratch[id] = { ...current, id, start: point } as AnyNode
             scratch[current.id] = { ...current, end: point }
+            const length = getWallCurveLength(original)
+            for (const child of wallAttachments(scratch, current))
+              if (attachmentStation(child, length) >= t)
+                scratch[child.id] = attachedToPiece(child, id, length, [t, first.hi])
           }
           segments.push({ lo: t, hi: first.hi, id })
           first.hi = t
@@ -191,47 +202,30 @@ export function planZoneTransform(
     for (const { lo, hi, shared } of ranges) {
       let boundary = scratch[
         segments.find((segment) => (lo + hi) / 2 >= segment.lo && (lo + hi) / 2 <= segment.hi)!.id
-      ] as typeof original
+      ] as BoundaryNode
       if (duplicate || shared) {
         const id = mintId(original.type)
         const point = (t: number): Point => {
-          if (original.type === 'separator') return at(original.start, original.end, t)
           const frame = getWallCurveFrameAt(original, t)
           return [frame.point.x, frame.point.y]
         }
-        boundary =
-          original.type === 'wall'
-            ? wallSlice(original, point(lo), point(hi), id, [lo, hi])
-            : { ...original, id: id as typeof original.id, start: point(lo), end: point(hi) }
+        boundary = isNativeWall(original)
+          ? wallSlice(original, point(lo), point(hi), id, [lo, hi])
+          : ({ ...original, id, start: point(lo), end: point(hi) } as BoundaryNode)
         scratch[id] = boundary
         sourceFor.set(id, original.id)
         if (shared) {
           plain.add(id)
           materialCopies.add(id)
-        } else if (original.type === 'wall') {
+        } else {
           const length = getWallCurveLength(original)
           for (const child of wallAttachments(nodes, original)) {
-            const t =
-              'position' in child && Array.isArray(child.position)
-                ? child.position[0] / length
-                : 0.5
+            const t = attachmentStation(child, length)
             if (t < lo - 1e-6 || t > hi + 1e-6) continue
             const childId = mintId(child.type)
             scratch[childId] = {
-              ...child,
+              ...attachedToPiece(child, id, length, [lo, hi]),
               id: childId,
-              parentId: id,
-              wallId: id,
-              ...('position' in child && Array.isArray(child.position)
-                ? {
-                    position: [
-                      child.position[0] - lo * length,
-                      child.position[1],
-                      child.position[2],
-                    ],
-                  }
-                : {}),
-              ...('wallT' in child ? { wallT: (t - lo) / (hi - lo) } : {}),
             } as AnyNode
             sourceFor.set(childId, child.id)
             idMap[child.id] = [childId]
@@ -274,11 +268,15 @@ export function planZoneTransform(
   }
   moving.add(resultZoneId)
   sourceFor.set(resultZoneId, zone.id)
+  const replacements = new Map(Object.entries(idMap).map(([source, ids]) => [source, ids[0]!]))
   for (const id of moving) {
     const node = scratch[id]!
-    let next = { ...node } as AnyNode
+    let next = duplicate ? structuredClone(node) : ({ ...node } as AnyNode)
+    if (duplicate) remapElementReferences(next, replacements)
     const sourceId = sourceFor.get(id) ?? id
     const source = nodes[sourceId] ?? node
+    if (duplicate && 'children' in source && Array.isArray(source.children))
+      Object.assign(next, { children: source.children.flatMap((child) => idMap[child] ?? []) })
     if (duplicate && source.parentId && idMap[source.parentId])
       next.parentId = idMap[source.parentId]![0] as AnyNode['parentId']
     for (const key of ['supportSlabId', 'deckSlabId', 'wallId', 'hostZoneId'] as const) {
@@ -287,22 +285,33 @@ export function planZoneTransform(
       if (duplicate && idMap[ref]) Object.assign(next, { [key]: idMap[ref]![0] })
       else if (duplicate && nodes[ref] && isDerivedNode(nodes[ref]!)) {
         const slab = nodes[ref]
-        if (slab?.type === 'slab' && (key === 'supportSlabId' || key === 'deckSlabId')) {
+        if (isNativeSlab(slab) && (key === 'supportSlabId' || key === 'deckSlabId')) {
           const copiedZone = slab.zoneIds?.map((id) => idMap[id]?.[0]).find(Boolean)
           if (copiedZone) supportHosts.push({ nodeId: next.id, zoneId: copiedZone, field: key })
         }
         Object.assign(next, { [key]: undefined })
+        if ('supportedBy' in next && next.supportedBy?.nodeId === ref) delete next.supportedBy
+        if ('base' in next && next.base?.target === ref) delete next.base
+        if ('top' in next && next.top && 'target' in next.top && next.top.target === ref)
+          delete next.top
       }
     }
     if (duplicate && next.type === 'floor-opening' && next.ownerId) {
-      const copiedOwner = idMap[next.ownerId]?.[0]
+      const originalOwner = (source as typeof next).ownerId ?? next.ownerId
+      const copiedOwner = idMap[originalOwner]?.[0]
+      if (!copiedOwner && next.source !== 'plugin:pool') {
+        delete scratch[id]
+        delete idMap[sourceId]
+        moving.delete(id)
+        continue
+      }
       next.ownerId = copiedOwner
       if (!copiedOwner && next.source === 'plugin:pool') next.source = 'manual'
     }
     const parent = next.parentId ? scratch[next.parentId] : undefined
     const inheritedPose =
-      parent && moving.has(parent.id) && ('position' in parent || parent.type === 'wall')
-    if (next.type === 'wall' || next.type === 'separator')
+      parent && moving.has(parent.id) && ('position' in parent || isRoomBoundary(parent))
+    if (isRoomBoundary(next))
       next = { ...next, start: transform(next.start), end: transform(next.end) }
     if ('polygon' in next && Array.isArray(next.polygon)) {
       next = {
@@ -323,7 +332,7 @@ export function planZoneTransform(
             zoneId: idMap[parent.zoneId ?? '']?.[0] ?? resultZoneId,
             offsetY: y,
           })
-          y += parent.height ?? 2.7
+          y += resolveCeilingHeight(parent, nodes)
         }
         next.parentId = zone.parentId
       }
@@ -352,9 +361,7 @@ export function planZoneTransform(
               holes: [],
             }),
         ),
-        boundaryWallIds: (next.boundaryWallIds ?? []).flatMap(
-          (id) => idMap[id] ?? [id],
-        ) as WallNode['id'][],
+        boundaryWallIds: (next.boundaryWallIds ?? []).flatMap((id) => idMap[id] ?? [id]),
         boundarySeparatorIds: (next.boundarySeparatorIds ?? []).flatMap((id) => idMap[id] ?? [id]),
         ...(next.wallOverrides
           ? {
@@ -412,6 +419,17 @@ export function planZoneTransform(
     scratch[id] = next
     idMap[sourceId] ??= [id]
   }
+  if (duplicate)
+    for (const id of moving) {
+      const source = nodes[sourceFor.get(id) ?? id]
+      if (source)
+        settleCopiedTop(
+          scratch[id]!,
+          source,
+          (id) => scratch[id],
+          () => scratch,
+        )
+    }
   if (mezzanine) {
     repairTransformChildren(scratch, nodes)
     return {
@@ -431,7 +449,7 @@ export function planZoneTransform(
   const preserveFinish = (wallId: string) => {
     const current = scratch[resultZoneId] as ZoneNode
     const wall = scratch[wallId]
-    if (wall?.type !== 'wall' || current.wallMaterial) return
+    if (!isNativeWall(wall) || current.wallMaterial) return
     const overrides = [...(current.wallOverrides ?? [])]
     for (const span of face.spans) {
       if (!idMap[span.boundaryId]?.includes(wallId)) continue
@@ -449,7 +467,7 @@ export function planZoneTransform(
       Object.values(nodes)
         .filter(
           (node) =>
-            node.type === 'slab' &&
+            isNativeSlab(node) &&
             node.parentId === zone.parentId &&
             (node.zoneIds?.some((id) => moving.has(id)) || moving.has(node.id)),
         )
@@ -457,7 +475,7 @@ export function planZoneTransform(
     )
     for (const node of Object.values(nodes))
       if (
-        node.type === 'stair' &&
+        isNativeStair(node) &&
         node.parentId !== zone.parentId &&
         node.deckSlabId &&
         plates.has(node.deckSlabId as never)
@@ -471,19 +489,18 @@ export function planZoneTransform(
   if (conflicts.length && !input.force)
     return { changes: [], conflicts, idMap: {}, zoneId: resultZoneId }
   for (const [id, cuts] of dropCrossingCuts(scratch, moving, zone.parentId!)) {
-    const wall = scratch[id]
-    if (wall?.type !== 'wall') continue
+    const wall = scratch[id] as BoundaryNode
     const blocked = clearOpeningCuts(scratch, wall, cuts, input.force ?? false)
     if (blocked) return { changes: [], conflicts: [blocked], idMap: {}, zoneId: resultZoneId }
   }
-  const queue = [...moving].filter((id) => scratch[id]?.type === 'wall')
+  const queue = [...moving].filter((id) => isNativeWall(scratch[id]))
   while (queue.length) {
     const id = queue.shift()!,
       placed = scratch[id]
-    if (placed?.type !== 'wall') continue
+    if (!isNativeWall(placed)) continue
     const destination = Object.values(scratch).find(
       (node): node is WallNode =>
-        node.type === 'wall' &&
+        isNativeWall(node) &&
         node.parentId === zone.parentId &&
         !moving.has(node.id) &&
         collinearOverlap(placed, node),
@@ -518,6 +535,7 @@ export function planZoneTransform(
     stationary,
   )
   if (blocked) return { changes: [], conflicts: [blocked], idMap: {}, zoneId: resultZoneId }
+  projectRoomJoins(nodes, scratch, zone.parentId!, idMap, transform)
   preserveDroppedRoomSeeds(scratch, resultZoneId)
   repairTransformChildren(scratch, nodes)
   return {

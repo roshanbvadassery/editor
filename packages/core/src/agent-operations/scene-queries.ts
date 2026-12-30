@@ -1,9 +1,10 @@
+import { roomBoundaryMode } from '../registry/room-boundaries'
 import { queryNodes } from '../runtime/node-queries'
 import type { AnyNode } from '../schema'
 import { isCeilingGeometry, isRoofGeometry, servesAsRoofLevel } from '../services/roof-level'
 import type { SceneNodes } from './types'
 
-export { orderedChildIds, queryNodes } from '../runtime/node-queries'
+export { orderedChildIds, queryBoundaries, queryNodes, queryWalls } from '../runtime/node-queries'
 
 export type LevelRole = 'occupied' | 'roof' | 'support'
 export type ContentCounts = {
@@ -66,7 +67,7 @@ export const nodesOnLevel = (nodes: SceneNodes, levelId: string) => descendantsO
 export function contentCounts(content: readonly AnyNode[]): ContentCounts {
   const count = (type: AnyNode['type']) => content.filter((node) => node.type === type).length
   return {
-    walls: count('wall'),
+    walls: content.filter((node) => roomBoundaryMode(node) === 'body').length,
     zones: count('zone'),
     doors: count('door'),
     windows: count('window'),

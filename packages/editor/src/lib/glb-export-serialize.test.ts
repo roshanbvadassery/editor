@@ -3,18 +3,22 @@ import {
   type AnyNode,
   type AnyNodeDefinition,
   DoorNode,
+  LevelNode,
   nodeRegistry,
   registerNode,
   sceneRegistry,
 } from '@pascal-app/core'
 import * as THREE from 'three'
+import { downloadModel, useModelDownload } from '../store/use-model-download'
 import type { ExportTextureUtils } from './export-texture-utils'
 import {
+  exportDeadline,
   exportSceneToGlb,
   type GlbExport,
   serializePreparedSceneToGlb,
-  withExportDeadline,
+  untilAborted,
 } from './glb-export'
+import type { ModelExport } from './model-export'
 
 // GLTFExporter's binary path runs through document.createElement('canvas'),
 // canvas.toBlob and three FileReader reads (image bufferView, merged buffer,
@@ -162,27 +166,121 @@ describe('serializePreparedSceneToGlb', () => {
   })
 })
 
-describe('withExportDeadline', () => {
-  test('passes a settled value through and clears its timer', async () => {
-    await expect(withExportDeadline(Promise.resolve(7), 1_000, 'GLB')).resolves.toBe(7)
-  })
-
-  test('names the format and the wait in the timeout error', async () => {
+describe('exportDeadline', () => {
+  test('ends a promise that never settles, and names the format and the wait', async () => {
     const pending = new Promise<never>(() => {})
-    await expect(withExportDeadline(pending, 10, 'USDZ')).rejects.toThrow(
+    await expect(untilAborted(pending, exportDeadline('USDZ', 10).signal)).rejects.toThrow(
       /USDZ export timed out after \d+ s/,
     )
   })
 
-  test('an infinite deadline returns the original promise', () => {
-    const pending = new Promise<never>(() => {})
-    expect(withExportDeadline(pending, Number.POSITIVE_INFINITY, 'GLB')).toBe(pending)
+  test('passes a settled value through, with a signal or without', async () => {
+    const { signal, clear } = exportDeadline('GLB')
+    await expect(untilAborted(Promise.resolve(7), signal)).resolves.toBe(7)
+    await expect(untilAborted(Promise.resolve(7))).resolves.toBe(7)
+    clear()
   })
 })
 
 describe('exportSceneToGlb', () => {
   afterEach(() => {
     sceneRegistry.clear()
+  })
+
+  function metadataFixture(metadata: Record<string, unknown>) {
+    const level = LevelNode.parse({ id: 'level_export', metadata })
+    const object = new THREE.Group()
+    object.userData.metadata = { runtimeOnly: true }
+    object.userData.editorCache = true
+    object.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()))
+    const root = new THREE.Group()
+    root.add(object)
+    sceneRegistry.nodes.set(level.id, object)
+    return { level, object, root, nodes: { [level.id]: level } }
+  }
+
+  function readGlbNodes(glb: ArrayBuffer): { name?: string; extras?: Record<string, unknown> }[] {
+    const header = new DataView(glb)
+    expect(header.getUint32(0, true)).toBe(GLB_MAGIC)
+    expect(header.getUint32(16, true)).toBe(0x4e4f534a)
+    const jsonChunk = new Uint8Array(glb, 20, header.getUint32(12, true))
+    return JSON.parse(new TextDecoder().decode(jsonChunk)).nodes
+  }
+
+  test('omits custom metadata by default and strips runtime userData', async () => {
+    installExporterDom({ reads: 0, failAt: Number.POSITIVE_INFINITY })
+    const { level, root, nodes } = metadataFixture({ myCustomField: 'some value' })
+    const glb = await exportSceneToGlb(root, nodes, { textureUtils: passthroughUtils() })
+    const extras = readGlbNodes(glb).find((node) => node.name === level.id)?.extras
+
+    expect(extras).toMatchObject({ pascalId: level.id, kind: 'level' })
+    expect(extras).not.toHaveProperty('metadata')
+    expect(extras).not.toHaveProperty('editorCache')
+  })
+
+  test('exports authored metadata under GLB node extras when explicitly enabled', async () => {
+    installExporterDom({ reads: 0, failAt: Number.POSITIVE_INFINITY })
+    const metadata = { myCustomField: { label: 'lobby', values: [0, false, null] }, kind: 'custom' }
+    const { level, object, root, nodes } = metadataFixture(metadata)
+    const glb = await exportSceneToGlb(root, nodes, {
+      includeNodeMetadata: true,
+      textureUtils: passthroughUtils(),
+    })
+    const extras = readGlbNodes(glb).find((node) => node.name === level.id)?.extras
+
+    expect(extras).toMatchObject({ pascalId: level.id, kind: 'level' })
+    expect(extras?.metadata).toEqual(metadata)
+    expect(extras).not.toHaveProperty('editorCache')
+    expect(object.userData.metadata).toEqual({ runtimeOnly: true })
+    expect(level.metadata).toEqual(metadata)
+  })
+
+  test('retains metadata for a successful retry, then omits it from the next download', async () => {
+    installExporterDom({ reads: 0, failAt: Number.POSITIVE_INFINITY })
+    const metadata = { room: 'lobby' }
+    const { level, root, nodes } = metadataFixture(metadata)
+    const exportModel: ModelExport = async (_format, options) => ({
+      blob: new Blob([
+        await exportSceneToGlb(root, nodes, { ...options, textureUtils: passthroughUtils() }),
+      ]),
+      filename: 'test.glb',
+    })
+    const readMetadata = async (artifact: Awaited<ReturnType<ModelExport>>) => {
+      if (!artifact) throw new Error('Expected an exported GLB')
+      const exportedNodes = readGlbNodes(await artifact.blob.arrayBuffer())
+      return exportedNodes.find((node) => node.name === level.id)?.extras?.metadata
+    }
+
+    try {
+      useModelDownload.getState().setIncludeNodeMetadata(true)
+      await expect(
+        downloadModel(
+          async () => {
+            throw new Error('Download failed')
+          },
+          'glb',
+          {},
+        ),
+      ).rejects.toThrow('Download failed')
+      const retry = await downloadModel(exportModel, 'glb', { onlyVisible: true })
+      expect(await readMetadata(retry)).toEqual(metadata)
+      const next = await downloadModel(exportModel, 'glb', { projectName: 'Example' })
+      expect(await readMetadata(next)).toBeUndefined()
+    } finally {
+      useModelDownload.setState({ includeNodeMetadata: false })
+    }
+  })
+
+  test('reports non-JSON metadata instead of silently dropping identity extras', async () => {
+    installExporterDom({ reads: 0, failAt: Number.POSITIVE_INFINITY })
+    const { level, root, nodes } = metadataFixture({ unsupportedValue: 1n })
+
+    await expect(
+      exportSceneToGlb(root, nodes, {
+        includeNodeMetadata: true,
+        textureUtils: passthroughUtils(),
+      }),
+    ).rejects.toThrow(`GLB export cannot encode metadata for node "${level.id}" as JSON.`)
   })
 
   test('rejects at the deadline when a FileReader inside GLTFExporter fails silently', async () => {
@@ -196,7 +294,7 @@ describe('exportSceneToGlb', () => {
         {},
         {
           textureUtils: passthroughUtils(),
-          timeoutMs: 50,
+          signal: exportDeadline('GLB', 50).signal,
         },
       ),
     ).rejects.toThrow('GLB export timed out')
@@ -217,7 +315,7 @@ describe('exportSceneToGlb', () => {
       disposals += 1
     }
 
-    const glb = await exportSceneToGlb(root, {}, { textureUtils, timeoutMs: 5_000 })
+    const glb = await exportSceneToGlb(root, {}, { textureUtils })
 
     expect(new DataView(glb).getUint32(0, true)).toBe(GLB_MAGIC)
     expect(disposals).toBe(0)
@@ -248,7 +346,10 @@ describe('exportSceneToGlb', () => {
       } as unknown as Record<string, AnyNode>
 
       await expect(
-        exportSceneToGlb(root, nodes, { textureUtils: passthroughUtils(), timeoutMs: 50 }),
+        exportSceneToGlb(root, nodes, {
+          textureUtils: passthroughUtils(),
+          signal: exportDeadline('GLB', 50).signal,
+        }),
       ).rejects.toThrow('GLB export timed out')
     } finally {
       restoreRegistry()
@@ -269,7 +370,7 @@ describe('exportSceneToGlb', () => {
     root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), material))
     const textureUtils = passthroughUtils()
 
-    const glb = await exportSceneToGlb(root, {}, { textureUtils, timeoutMs: 5_000 })
+    const glb = await exportSceneToGlb(root, {}, { textureUtils })
 
     expect(new DataView(glb).getUint32(0, true)).toBe(GLB_MAGIC)
     expect(textureUtils.calls.map((texture) => texture.name).sort()).toEqual([

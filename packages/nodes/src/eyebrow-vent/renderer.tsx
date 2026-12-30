@@ -1,13 +1,6 @@
 'use client'
 
-import {
-  type AnyNodeId,
-  type EyebrowVentNode,
-  type RoofSegmentNode,
-  useLiveNodeOverrides,
-  useRegistry,
-  useScene,
-} from '@pascal-app/core'
+import { type EyebrowVentNode, useRegistry, useScene } from '@pascal-app/core'
 import type { JsonValue } from '@pascal-app/core/geometry'
 import { type ColorPreset, useNodeEvents, useViewer } from '@pascal-app/viewer'
 import { useMemo, useRef } from 'react'
@@ -19,6 +12,7 @@ import {
   usePlainGroupedBuffer,
   usePlainSlotMaterials,
 } from '../shared/use-plain-geometry-render'
+import { useRoofSeat } from '../shared/use-roof-seat'
 import { buildPlainEyebrowVentGeometry, eyebrowVentMaterialSlots } from './plain-geometry'
 
 /**
@@ -27,36 +21,15 @@ import { buildPlainEyebrowVentGeometry, eyebrowVentMaterialSlots } from './plain
  */
 const EyebrowVentRenderer = ({ node: storeNode }: { node: EyebrowVentNode }) => {
   const ref = useRef<THREE.Group>(null!)
-  useRegistry(storeNode.id, 'eyebrow-vent', ref)
-  const handlers = useNodeEvents(storeNode, 'eyebrow-vent')
+  useRegistry(storeNode.id, 'roof-vent', ref)
+  const handlers = useNodeEvents(storeNode, 'roof-vent')
   const shading = useViewer((s) => s.shading)
   const textures = useViewer((s) => s.textures)
   const colorPreset: ColorPreset = useViewer((s) => s.colorPreset)
   const sceneTheme = useViewer((s) => s.sceneTheme)
   const sceneMaterials = useScene((s) => s.materials)
 
-  const overrides = useLiveNodeOverrides(
-    (s) => s.get(storeNode.id as AnyNodeId) as Partial<EyebrowVentNode> | undefined,
-  )
-  const node: EyebrowVentNode = overrides
-    ? ({ ...storeNode, ...overrides } as EyebrowVentNode)
-    : storeNode
-
-  const segment = useScene((state) =>
-    node.roofSegmentId
-      ? (state.nodes[node.roofSegmentId as AnyNodeId] as RoofSegmentNode | undefined)
-      : undefined,
-  )
-  const segmentOverrides = useLiveNodeOverrides((s) =>
-    node.roofSegmentId
-      ? (s.get(node.roofSegmentId as AnyNodeId) as Partial<RoofSegmentNode> | undefined)
-      : undefined,
-  )
-  const effectiveSegment: RoofSegmentNode | undefined = segment
-    ? segmentOverrides
-      ? ({ ...segment, ...segmentOverrides } as RoofSegmentNode)
-      : segment
-    : undefined
+  const [node, effectiveSegment] = useRoofSeat(storeNode)
 
   const hasTrim = Boolean(effectiveSegment && segmentHasTrim(effectiveSegment))
   const trimKey = hasTrim ? segmentTrimKey(effectiveSegment) : 'none'

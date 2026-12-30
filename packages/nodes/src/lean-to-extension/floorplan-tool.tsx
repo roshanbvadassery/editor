@@ -1,12 +1,19 @@
 'use client'
 
 import type { AnyNode, AnyNodeId, LeanToExtensionNode } from '@pascal-app/core'
-import { getWallCurveFrameAt, getWallCurveLength, isCurvedWall } from '@pascal-app/core'
 import {
+  getWallCurveFrameAt,
+  getWallCurveLength,
+  isCurvedWall,
+  isNativeWall,
+  keyTurn,
+  TUNING,
+} from '@pascal-app/core'
+import {
+  clientToPlan,
   type FloorplanToolContext,
   getSegmentGridStep,
   isGridSnapActive,
-  isMagneticSnapActive,
   markToolCancelConsumed,
   triggerSFX,
   useEditor,
@@ -23,8 +30,6 @@ import {
 import { leanToFacetCount } from './geometry'
 import { resolveLeanToSpanArc } from './layout'
 import {
-  LEAN_TO_RUN_CONNECT_SNAP_RADIUS,
-  LEAN_TO_RUN_MAGNETIC_SNAP_RADIUS,
   type LeanToPlanPlacementTarget,
   nextLeanToCanopyForm,
   nextLeanToPlacementRotation,
@@ -38,13 +43,6 @@ import { resolveLeanToHostRoof } from './roof-attachment'
 type PlanPoint = [number, number]
 type PlanTarget = LeanToPlanPlacementTarget & {
   conicalHost?: ConicalLeanToPlanHost
-}
-
-function clientToPlanPoint(group: SVGGElement, clientX: number, clientY: number): PlanPoint | null {
-  const matrix = group.getScreenCTM()
-  if (!matrix) return null
-  const local = new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse())
-  return [local.x, local.y]
 }
 
 const FloorplanLeanToExtensionTool = ({
@@ -88,7 +86,7 @@ const FloorplanLeanToExtensionTool = ({
     const isContinuous = () => useEditor.getState().getContinuation('canopy') === 'continuous'
 
     const snappedEventPoint = (event: MouseEvent | PointerEvent): PlanPoint | null => {
-      const point = clientToPlanPoint(group, event.clientX, event.clientY)
+      const point = clientToPlan(event.clientX, event.clientY, group)
       if (!point) return null
       const step = !event.altKey && isGridSnapActive() ? getSegmentGridStep() : 0
       const snap = (value: number) => (step > 0 ? Math.round(value / step) * step : value)
@@ -112,7 +110,7 @@ const FloorplanLeanToExtensionTool = ({
       event.stopImmediatePropagation()
     }
     const resolveEvent = (event: MouseEvent | PointerEvent) => {
-      const point = clientToPlanPoint(group, event.clientX, event.clientY)
+      const point = clientToPlan(event.clientX, event.clientY, group)
       if (!point) return null
       const nodes = sceneApi.nodes() as Record<AnyNodeId, AnyNode>
       if (chainStartRef.current && isContinuous()) {
@@ -124,9 +122,7 @@ const FloorplanLeanToExtensionTool = ({
               activeLevelId,
               canopyForm: formRef.current,
               flipProjection: chainFlipRef.current,
-              maxDistance: isMagneticSnapActive()
-                ? LEAN_TO_RUN_MAGNETIC_SNAP_RADIUS
-                : LEAN_TO_RUN_CONNECT_SNAP_RADIUS,
+              maxDistance: TUNING.host.leanToRun,
               nodes,
               proposedEnd,
               start: chainStartRef.current,
@@ -243,10 +239,7 @@ const FloorplanLeanToExtensionTool = ({
       ) {
         return
       }
-      if (
-        chainStartRef.current &&
-        (event.key === 'r' || event.key === 'R' || event.key === 't' || event.key === 'T')
-      ) {
+      if (chainStartRef.current && keyTurn(event.key)) {
         event.preventDefault()
         chainFlipRef.current = !chainFlipRef.current
         triggerSFX('sfx:item-rotate')
@@ -398,7 +391,7 @@ const FloorplanLeanToExtensionTool = ({
       </g>
     )
   }
-  if (!(node && wall?.type === 'wall')) {
+  if (!(node && isNativeWall(wall))) {
     return (
       <g ref={groupRef}>
         {anchorMarker}

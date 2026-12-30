@@ -1,3 +1,4 @@
+import { editRecord, isGeneralElement } from '@pascal-app/core'
 import '@pascal-app/core/worker-scope'
 import {
   createDocumentWorkerHandler,
@@ -9,24 +10,21 @@ import {
 } from '@pascal-app/core/document'
 import type { AnyNode, AnyNodeId } from '@pascal-app/core/schema'
 import { buildPlainElementGeometry } from '../element/plain-geometry'
-import { buildPlainSlabGeometry } from '../slab/plain-geometry'
 import { resolveRecipeDependencies } from './recipe-dependencies'
+import { buildStructuralGeometry } from './structural-geometry'
 
 const handle = createDocumentWorkerHandler<GeometryWorkerRequest, GeometryWorkerOutput>(
   (document, input) => {
-    let node = input.override ?? document.get(input.nodeId)
+    const stored = document.retainedView().nodes
+    const nodes = input.shown?.length ? editRecord(stored as Record<string, AnyNode>) : stored
+    for (const one of input.shown ?? []) (nodes as Record<string, AnyNode>)[one.id] = one
+    let node = input.override ?? nodes[input.nodeId]
     if (!node) throw new Error('Missing worker geometry node')
-    if (node.type === 'slab')
+    if (!isGeneralElement(node))
       return ownedGeometryOutput({
-        result: buildPlainSlabGeometry({
-          node,
-          deps: { nodes: document.view().nodes } as never,
-          detail: 'high',
-          depsVersion: 'live',
-        }),
+        result: buildStructuralGeometry(node, nodes, input.dependencies),
         dependencies: [],
       })
-    if (node.type !== 'element') throw new Error('Unsupported worker geometry')
     if (input.rows && node.placements) {
       const placements = node.placements
       node = {
@@ -40,7 +38,7 @@ const handle = createDocumentWorkerHandler<GeometryWorkerRequest, GeometryWorker
       }
     }
     const deps = resolveRecipeDependencies(node, {
-      resolve: <N = AnyNode>(id: AnyNodeId) => document.get(id) as N | undefined,
+      resolve: <N = AnyNode>(id: AnyNodeId) => nodes[id] as N | undefined,
       children: [...document.byParent(node.id)],
       hosted: (id) => document.byHost(id),
     })

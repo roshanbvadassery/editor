@@ -1,5 +1,7 @@
 import type { BoundaryNode } from '../../lib/room-topology-index'
+import { isRoomBoundary, roomBoundaryMode } from '../../registry/room-boundaries'
 import type { AnyNode, AnyNodeId, WallNode } from '../../schema'
+import { isNativeWall } from '../../schema/element-base-kinds'
 import { getWallArcData, getWallCurveLength } from '../../systems/wall/wall-curve'
 import { planWallInsertion } from '../../systems/wall/wall-topology'
 import { boundaries, type StructureConflict, type StructureMintId } from './shared'
@@ -10,6 +12,8 @@ import {
   dropCrossingCuts,
 } from './zone-crossings'
 import {
+  attachedToPiece,
+  attachmentStation,
   remapWallReferences,
   splitCollinearWalls,
   wallAttachments,
@@ -36,41 +40,25 @@ export function insertDroppedBoundaries(
       (piece) =>
         [boundaryStation(source, piece.start), boundaryStation(source, piece.end)] as const,
     )
-    if (source.type === 'wall') {
-      const conflict = clearOpeningCuts(nodes, source, ranges.flat(), force)
-      if (conflict) return conflict
-    }
+    const conflict = clearOpeningCuts(nodes, source, ranges.flat(), force)
+    if (conflict) return conflict
     const targets = ordered.map((piece, i): BoundaryNode => {
-      const id = i === 0 ? source.id : source.type === 'wall' ? piece.id : mintId('separator')
+      const id = i === 0 ? source.id : isNativeWall(source) ? piece.id : mintId(source.type)
       const [lo, hi] = ranges[i]!
-      return source.type === 'wall'
+      return isNativeWall(source)
         ? wallSlice(source, piece.start, piece.end, id, [lo, hi])
-        : { ...source, id: id as typeof source.id, start: piece.start, end: piece.end }
+        : Object.assign({ ...source }, { id, start: piece.start, end: piece.end })
     })
-    const children = source.type === 'wall' ? wallAttachments(nodes, source) : []
-    for (const child of children) {
-      const position =
-        'position' in child && Array.isArray(child.position) ? child.position : undefined
-      const length = getWallCurveLength(source as WallNode)
-      const t = position ? position[0] / length : 0.5
+    const length = getWallCurveLength(source)
+    for (const child of wallAttachments(nodes, source)) {
+      const t = attachmentStation(child, length)
       const index = Math.max(
         0,
         ranges.findIndex(([lo, hi]) => t >= lo - 1e-6 && t <= hi + 1e-6),
       )
-      const host = targets[index]!
-      nodes[child.id] = {
-        ...child,
-        parentId: host.id,
-        ...('wallId' in child ? { wallId: host.id } : {}),
-        ...(position
-          ? { position: [position[0] - ranges[index]![0] * length, position[1], position[2]] }
-          : {}),
-        ...('wallT' in child
-          ? { wallT: (t - ranges[index]![0]) / (ranges[index]![1] - ranges[index]![0]) }
-          : {}),
-      } as AnyNode
+      nodes[child.id] = attachedToPiece(child, targets[index]!.id, length, ranges[index]!)
     }
-    if (source.type === 'wall') remapWallReferences(nodes, source, targets as WallNode[])
+    if (isNativeWall(source)) remapWallReferences(nodes, source, targets as WallNode[])
     else
       for (const zone of Object.values(nodes))
         if (zone.type === 'zone' && zone.boundarySeparatorIds.includes(source.id))
@@ -94,7 +82,7 @@ export function insertDroppedBoundaries(
   }
   const bounds = (wall: BoundaryNode) => {
     const points = [wall.start, wall.end]
-    const arc = wall.type === 'wall' ? getWallArcData(wall) : null
+    const arc = isNativeWall(wall) ? getWallArcData(wall) : null
     if (arc)
       for (const angle of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
         const point: [number, number] = [
@@ -112,7 +100,7 @@ export function insertDroppedBoundaries(
     ] as const
   }
   const curves = boundaries(nodes, levelId)
-    .filter((node) => moving.has(node.id) && node.type === 'wall' && node.curveOffset)
+    .filter((node) => moving.has(node.id) && isNativeWall(node) && node.curveOffset)
     .map(bounds)
   const queue: string[] = boundaries(nodes, levelId)
     .filter((node) => {
@@ -129,19 +117,14 @@ export function insertDroppedBoundaries(
     .map((node) => node.id)
   while (queue.length) {
     const source = nodes[queue.shift()!]
-    if (
-      !source ||
-      (source.type !== 'wall' && source.type !== 'separator') ||
-      (source.type === 'wall' && source.curveOffset)
-    )
-      continue
+    if (!isRoomBoundary(source) || source.curveOffset) continue
     const others = boundaries(nodes, levelId).filter(
       (node) => node.id !== source.id && (moving.has(source.id) || moving.has(node.id)),
     )
     // Opening clearance is checked before geometry planning. Virtual boundaries use
     // the same crossing planner; their split pieces are restored as separators.
     const geometry = Object.fromEntries(
-      others.map((node) => [node.id, { ...node, type: 'wall', children: [] }]),
+      others.map((node) => [node.id, { ...node, type: 'wall', children: [], links: [] }]),
     ) as Record<string, AnyNode>
     const inserted = planWallInsertion(geometry, {
       levelId: source.parentId! as AnyNodeId,
@@ -205,8 +188,8 @@ export function insertDroppedBoundaries(
         !a ||
         !b ||
         (!moving.has(a.id) && !moving.has(b.id)) ||
-        (a.type === 'wall' && a.curveOffset) ||
-        (b.type === 'wall' && b.curveOffset)
+        (isNativeWall(a) && a.curveOffset) ||
+        (isNativeWall(b) && b.curveOffset)
       )
         continue
       if (
@@ -216,20 +199,30 @@ export function insertDroppedBoundaries(
         )
       )
         continue
-      if (a.type === 'wall' && b.type === 'wall') {
+      if (isNativeWall(a) && isNativeWall(b)) {
         if (stationary.has(b.id) && !stationary.has(a.id)) [a, b] = [b, a]
         splitCollinearWalls(nodes, b as WallNode, a as WallNode, mintId)
       } else {
-        if (b.type === 'wall' || (a.type === 'separator' && stationary.has(b.id))) [a, b] = [b, a]
+        const same = roomBoundaryMode(a) === roomBoundaryMode(b)
+        const [held, other] = [a, b].map((node) => wallAttachments(nodes, node!).length)
+        if (held && other)
+          return {
+            code: 'occupied-boundary',
+            nodeIds: [a.id, b.id],
+            message: 'Two boundaries with openings would stand in one place.',
+          }
+        // The one with something in it stays, else the one that was there.
+        if (same ? other || (!held && stationary.has(b.id)) : roomBoundaryMode(b) === 'body')
+          [a, b] = [b, a]
         for (const zone of Object.values(nodes))
           if (zone.type === 'zone' && zone.boundarySeparatorIds.includes(b.id))
             nodes[zone.id] = {
               ...zone,
               boundarySeparatorIds: zone.boundarySeparatorIds.flatMap((id) =>
-                id === b!.id ? (a!.type === 'separator' ? [a!.id] : []) : [id],
+                id === b!.id ? (roomBoundaryMode(a) === 'line' ? [a!.id] : []) : [id],
               ),
               boundaryWallIds:
-                a.type === 'wall'
+                roomBoundaryMode(a) === 'body'
                   ? [...new Set([...zone.boundaryWallIds, a.id])]
                   : zone.boundaryWallIds,
             }

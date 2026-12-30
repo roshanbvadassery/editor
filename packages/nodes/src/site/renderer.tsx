@@ -19,8 +19,8 @@ import {
   terrainOverFloors,
   union,
   unionPolygons,
-  useLiveNodeOverrides,
-  useLiveTerrain,
+  useDrawnOverrides,
+  useDrawnTerrain,
   useRegistry,
   useScene,
 } from '@pascal-app/core'
@@ -150,8 +150,6 @@ function markPositionsDirty(geometry: BufferGeometry): void {
   geometry.computeBoundingSphere()
 }
 
-type S = ReturnType<typeof useScene.getState>
-
 function polygonsMatch(
   a: Array<Array<[number, number]>>,
   b: Array<Array<[number, number]>>,
@@ -209,7 +207,7 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
   const bgColor = daylight ? DAYLIGHT_PARCEL : theme.ground
   const { background: backgroundColor, sky: skyColor, haze, skyDeep } = backdropColors(theme)
   const maxLightIntensity = Math.max(1, ...theme.lights.map((light) => light.intensity))
-  const livePolygon = useLiveNodeOverrides(
+  const livePolygon = useDrawnOverrides(
     (state) => (state.overrides.get(node.id)?.polygon as SiteNode['polygon'] | undefined) ?? null,
   )
   const polygonPoints = livePolygon?.points ?? node.polygon?.points
@@ -225,9 +223,9 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
   // catches the first dab on a site that had no terrain at all, which is the one
   // case where a stroke legitimately changes the grid and everything keyed on it
   // (the horizon punch, the boundary subdivision) has to rebuild.
-  const hasTerrain = useLiveTerrain((state) => state.strokes.has(node.id))
+  const hasTerrain = useDrawnTerrain((state) => state.strokes.has(node.id))
   const terrainGrid = hasTerrain
-    ? (useLiveTerrain.getState().fieldOf(node.id) ?? persistedField)
+    ? (useDrawnTerrain.getState().fieldOf(node.id) ?? persistedField)
     : persistedField
   const terrainKey = terrainGridKey(terrainGrid)
 
@@ -267,19 +265,20 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
     drawnFloorY: number | null
     covered: [number, number][][]
   }>({ all: [], shown: [], floorY: null, drawnFloorY: null, covered: [] })
-  const buried = useScene((state: S) => {
+  const buried = useScene(() => {
+    const { nodes } = useScene.document.retainedView()
     const prev = buriedCache.current
-    const found = belowGradeFootprints(state.nodes)
+    const found = belowGradeFootprints(nodes)
     const all = polygonsMatch(found, prev.all) ? prev.all : found
-    const foundCovered = all.length > 0 ? coveredBelowGradeFootprints(state.nodes) : []
+    const foundCovered = all.length > 0 ? coveredBelowGradeFootprints(nodes) : []
     const covered = polygonsMatch(foundCovered, prev.covered) ? prev.covered : foundCovered
     let shown: [number, number][][] = []
     let floorY: number | null = null
     let drawnFloorY: number | null = null
     if (all.length > 0) {
-      shown = shownLevelId ? belowGradeFootprints(state.nodes, shownLevelId) : []
-      floorY = shownLevelId ? belowGradeFloorY(state.nodes, shownLevelId) : null
-      drawnFloorY = shownLevelId ? groundPitFloorY(state.nodes, shownLevelId) : null
+      shown = shownLevelId ? belowGradeFootprints(nodes, shownLevelId) : []
+      floorY = shownLevelId ? belowGradeFloorY(nodes, shownLevelId) : null
+      drawnFloorY = shownLevelId ? groundPitFloorY(nodes, shownLevelId) : null
       if (shown.length === 0) shown = prev.shown.length > 0 ? prev.shown : all
       floorY ??= prev.floorY
       drawnFloorY ??= prev.drawnFloorY
@@ -427,8 +426,9 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
 
   // Cache computed polygons to keep the selector stable across unrelated store updates.
   const slabPolygonsCache = useRef<[number, number][][]>([])
-  const slabPolygons = useScene((state: S) => {
-    const next = getRecessedSlabGroundHoles(state.nodes)
+  const slabPolygons = useScene(() => {
+    const { nodes } = useScene.document.retainedView()
+    const next = getRecessedSlabGroundHoles(nodes)
 
     const prev = slabPolygonsCache.current
     if (polygonsMatch(next, prev)) return prev
@@ -439,8 +439,9 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
   // Inside a storey's own floor the ground never shows over it: the part of each floor plate the
   // terrain stands over (a slope interpolated just over a walk-out's floor included) is cut too.
   const overFloorsCache = useRef<[number, number][][]>([])
-  const overFloors = useScene((state: S) => {
-    const next = terrainOverFloors(state.nodes)
+  const overFloors = useScene(() => {
+    const { nodes } = useScene.document.retainedView()
+    const next = terrainOverFloors(nodes)
     if (polygonsMatch(next, overFloorsCache.current)) return overFloorsCache.current
     overFloorsCache.current = next
     return next
@@ -520,7 +521,7 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
     // The live field, not the persisted one: mounting mid-stroke (the very first
     // dab on a terrain-free site remounts this subtree) must drape against the
     // ground actually on screen.
-    const field = useLiveTerrain.getState().fieldOf(node.id) ?? persistedField
+    const field = useDrawnTerrain.getState().fieldOf(node.id) ?? persistedField
     return createBoundaryLineGeometry(polygonPoints, field)
   }, [polygonPoints, terrainKey, node.id])
   useEffect(() => () => boundary?.geometry.dispose(), [boundary])
@@ -536,7 +537,7 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
   const ribbons = useMemo(() => {
     const setbacks = node.setbacks
     if (!setbacks || !boundary || !polygonPoints || polygonPoints.length < 3) return null
-    const field = useLiveTerrain.getState().fieldOf(node.id) ?? persistedField
+    const field = useDrawnTerrain.getState().fieldOf(node.id) ?? persistedField
     const property = buildPatternedRibbon(boundary.ring.positions, PROPERTY_LINE_PATTERN, 0.22)
     let envelopeGeometry: BufferGeometry | null = null
     const triangleGeometries: BufferGeometry[] = []
@@ -546,9 +547,7 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
     const front = siteFrontEdge(lot)
     const streetEdges = node.streetEdges ?? []
     const sightTriangleM =
-      typeof node.sightTriangleFt === 'number' && node.sightTriangleFt > 0
-        ? node.sightTriangleFt * 0.3048
-        : 0
+      typeof node.sightTriangle === 'number' && node.sightTriangle > 0 ? node.sightTriangle : 0
     const envelope = siteSetbackEnvelope(lot)
     if (envelope.length >= 3) {
       const draped = buildDrapedPolyline({
@@ -580,7 +579,7 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
     node.setbacks,
     node.frontEdge,
     node.streetEdges,
-    node.sightTriangleFt,
+    node.sightTriangle,
     node.northRotation,
     terrainKey,
     node.id,
@@ -606,8 +605,8 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
   const ribbonsRef = useRef<Ribbons | null>(null)
   ribbonsRef.current = ribbons
   useEffect(() => {
-    let lastPatch = useLiveTerrain.getState().strokeOf(node.id)?.lastPatch ?? null
-    return useLiveTerrain.subscribe((state) => {
+    let lastPatch = useDrawnTerrain.getState().strokeOf(node.id)?.lastPatch ?? null
+    return useDrawnTerrain.subscribe((state) => {
       const current = boundaryRef.current
       if (!current) return
       const stroke = state.strokes.get(node.id)
@@ -640,18 +639,17 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
   // terrain COMMIT (the persisted field), not per dab.
   const contourGeometry = useMemo(() => {
     if (!node.contours3d) return null
-    const intervalIn = node.contourIntervalIn ?? 12
-    if (!(intervalIn > 0)) return null
+    const interval = node.contourInterval ?? 0.3048
+    if (!(interval > 0)) return null
     const field = persistedField
     const lot = (polygonPoints ?? []) as [number, number][]
-    const stepFt = intervalIn / 12
     const surveyed = node.terrainContours
     const multiple = (a: number, b: number) => Math.abs(a / b - Math.round(a / b)) < 1e-9
     let lines: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = []
-    if (surveyed && surveyed.lines.length > 0 && multiple(stepFt, surveyed.intervalFt)) {
-      lines = surveyed.lines.filter((l) => multiple(l.elevationFt, stepFt)).map((l) => l.points)
+    if (surveyed && surveyed.lines.length > 0 && multiple(interval, surveyed.interval)) {
+      lines = surveyed.lines.filter((l) => multiple(l.elevation, interval)).map((l) => l.points)
     } else if (field) {
-      lines = terrainContours(field, intervalIn * 0.0254, lot).map((c) => c.points)
+      lines = terrainContours(field, interval, lot).map((c) => c.points)
     }
     const chunks: Float32Array[] = []
     let total = 0
@@ -683,7 +681,7 @@ export const SiteRenderer = ({ node }: { node: SiteNode }) => {
     geometry.setAttribute('position', new BufferAttribute(merged, 3))
     geometry.computeBoundingSphere()
     return geometry
-  }, [node.contours3d, node.contourIntervalIn, node.terrainContours, persistedField, polygonPoints])
+  }, [node.contours3d, node.contourInterval, node.terrainContours, persistedField, polygonPoints])
   useEffect(() => () => contourGeometry?.dispose(), [contourGeometry])
 
   const groundGeometry = useMemo(() => {

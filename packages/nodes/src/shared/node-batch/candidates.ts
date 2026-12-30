@@ -3,16 +3,22 @@ import {
   type AnyNodeId,
   type BatchableConfig,
   getRegistryVersion,
+  isElementNode,
   nodeRegistry,
   sceneRegistry,
-  useLiveNodeOverrides,
-  useLiveTransforms,
+  shownHosted,
+  useDrawnOverrides,
+  useDrawnTransforms,
   useScene,
 } from '@pascal-app/core'
 import {
+  canFilterIsolationBatches,
+  getLegacyIntentFollowerPreviewIds,
   getUnhighlightedMaterial,
   heldReasons,
   hideFromScene,
+  isLegacyIntentFollowerPreviewActive,
+  liveFrameNodes,
   modelLayerMask,
   SCENE_LAYER,
   showInScene,
@@ -47,7 +53,7 @@ export function batchableKinds(): ReadonlyMap<string, BatchableConfig> {
   const version = getRegistryVersion()
   if (version !== batchKindsVersion) {
     const kinds = new Map<string, BatchableConfig>()
-    for (const [kind, definition] of nodeRegistry.entries()) {
+    for (const [kind, definition] of nodeRegistry.kindEntries()) {
       const batchable = definition.capabilities?.batchable
       if (batchable) kinds.set(kind, batchable)
     }
@@ -79,14 +85,16 @@ const hiddenMeshesByNode = new Map<string, Mesh[]>()
  */
 function isMeshOnSceneLayer(mesh: Mesh, ignoreBatchedHold: boolean): boolean {
   if (mesh.layers.isEnabled(SCENE_LAYER)) return true
-  if (!ignoreBatchedHold) return false
   const reasons = heldReasons(mesh)
-  return (
-    reasons !== undefined &&
-    reasons.size === 1 &&
-    reasons.has('batched') &&
-    (modelLayerMask(mesh) & (1 << SCENE_LAYER)) !== 0
-  )
+  if (!reasons?.size || !(modelLayerMask(mesh) & (1 << SCENE_LAYER))) return false
+  // A layer switch can reveal any part of an already packed node. Collect
+  // the entire source even when some instances are currently masked out.
+  for (const reason of reasons) {
+    if (reason === 'batched' && ignoreBatchedHold) continue
+    if (reason === 'isolated' && canFilterIsolationBatches()) continue
+    return false
+  }
+  return true
 }
 
 function collectMeshes(
@@ -162,8 +170,9 @@ export function hostsBusy(
   nodes: Record<string, AnyNode | undefined>,
   busy: (hostId: string) => boolean,
 ): boolean {
-  const self = nodes[nodeId] as (AnyNode & { gutterId?: string }) | undefined
-  if (self?.gutterId && busy(self.gutterId)) return true
+  const self = nodes[nodeId]
+  if (self && 'links' in self && self.links?.some((l) => l.port === 'top' && busy(l.target)))
+    return true
   for (let id = self?.parentId; id; id = nodes[id]?.parentId) {
     const host = nodes[id]
     if (!host || host.type === 'level') return false
@@ -178,12 +187,12 @@ export function hostsBusy(
  * `stair-segment`). An edit, gesture or selection on a descendant must release
  * the host from its batch so the stale packed shell never draws over the edit.
  */
-const COMPOSITE_HOSTS = new Set(['roof', 'roof-segment', 'stair', 'dormer', 'fence', 'element'])
+const COMPOSITE_HOSTS = new Set(['roof', 'roof-segment', 'stair', 'dormer', 'fence'])
 const ROOT_CONTAINERS = new Set(['level', 'building', 'site'])
 
 function hostIdOf(node: AnyNode | undefined): string | null {
   if (!node) return null
-  if (node.type === 'element' && node.hostedBy) return node.hostedBy.hostId
+  if (isElementNode(node) && node.hostedBy) return node.hostedBy.hostId
   return node.parentId ?? (node as { roofSegmentId?: string }).roofSegmentId ?? null
 }
 
@@ -195,7 +204,7 @@ export function addCompositeAncestors(
 ): void {
   if (nodes[nodeId]?.type === 'element-type') {
     for (const node of Object.values(nodes))
-      if (node?.type === 'element' && node.typeId === nodeId) {
+      if (isElementNode(node) && node.typeId === nodeId) {
         out.add(node.id)
         addCompositeAncestors(node.id, nodes, out)
       }
@@ -215,7 +224,8 @@ export function addCompositeAncestors(
   while (id) {
     host = nodes[id]
     if (!host || ROOT_CONTAINERS.has(host.type)) return
-    if (COMPOSITE_HOSTS.has(host.type) && batchableConfig(host)) out.add(id)
+    if ((isElementNode(host) || COMPOSITE_HOSTS.has(host.type)) && batchableConfig(host))
+      out.add(id)
     const next = hostIdOf(host)
     if (!next || next === id || next === nodeId) return
     if (++hops > 4) {
@@ -234,13 +244,13 @@ export function compositeDescendantsBusy(
   busy: (descendantId: string) => boolean,
 ): boolean {
   const node = nodes[nodeId]
-  if (!node || !COMPOSITE_HOSTS.has(node.type)) return false
-  if (node.type === 'element') {
+  if (!node || !(isElementNode(node) || COMPOSITE_HOSTS.has(node.type))) return false
+  if (isElementNode(node)) {
     // The document's host index, not a scan of `nodes`: every element is a composite host, so a
     // scan per candidate made a batch wave quadratic in the scene (seconds at 50k elements).
-    for (const child of useScene.document.byHost(nodeId as AnyNodeId))
+    for (const child of shownHosted(nodeId as AnyNodeId))
       if (
-        child.type === 'element' &&
+        isElementNode(child) &&
         child.hostedBy?.hostId === nodeId &&
         (busy(child.id) || (child.typeId && busy(child.typeId)))
       )
@@ -299,14 +309,19 @@ export function collectBatchCandidate(
   nodeId: string,
   options?: { ignoreBatchedHold?: boolean },
 ): BatchCandidate | null {
-  const nodes = useScene.getState().nodes
+  const nodes = liveFrameNodes()
   const node = nodes[nodeId as AnyNodeId]
   const batchable = batchableConfig(node)
   if (!node || !batchable || node.visible === false) return null
 
   const levelId = resolveLevelId(node, batchable, nodes)
   if (!levelId) return null
-  if (batchable.excluded?.(node) || isSlotPaintPreviewActive(nodeId)) return null
+  if (
+    batchable.excluded?.(node) ||
+    isSlotPaintPreviewActive(nodeId) ||
+    isLegacyIntentFollowerPreviewActive(nodeId)
+  )
+    return null
 
   const group = sceneRegistry.nodes.get(nodeId)
   if (!group) return null
@@ -315,8 +330,8 @@ export function collectBatchCandidate(
   // A live override on the node (or, for hosted openings, on the host wall)
   // means an in-flight gesture: transforms are moving under our feet and the
   // commit's dirty mark has not landed yet.
-  const overrides = useLiveNodeOverrides.getState()
-  const liveTransforms = useLiveTransforms.getState()
+  const overrides = useDrawnOverrides.getState()
+  const liveTransforms = useDrawnTransforms.getState()
   const hasLiveEdit = (id: string) =>
     overrides.get(id as AnyNodeId) !== undefined || liveTransforms.get(id) !== undefined
   if (hasLiveEdit(nodeId)) return null
@@ -486,13 +501,14 @@ export function collectTintedNodes(nodeIds: ReadonlySet<string>): Set<string> {
   for (const id of viewer.previewSelectedIds) lit.add(id)
   for (const id of viewer.externalSelectedIds) lit.add(id)
   if (viewer.hoveredId) lit.add(viewer.hoveredId)
-  const overrides = useLiveNodeOverrides.getState()
-  const liveTransforms = useLiveTransforms.getState()
+  for (const id of getLegacyIntentFollowerPreviewIds()) lit.add(id)
+  const overrides = useDrawnOverrides.getState()
+  const liveTransforms = useDrawnTransforms.getState()
   const tinted = new Set<string>()
   if (lit.size === 0 && overrides.overrides.size === 0 && liveTransforms.transforms.size === 0) {
     return tinted
   }
-  const nodes = useScene.getState().nodes
+  const nodes = liveFrameNodes()
   // Selecting, hovering or dragging a segment or hosted roof accessory keeps
   // its composite parent (`roof`, `roof-segment`, `stair`) out of the batch.
   if (lit.size > 0) {
@@ -513,14 +529,26 @@ export function collectTintedNodes(nodeIds: ReadonlySet<string>): Set<string> {
   return tinted
 }
 
-export function getBatchableNodeIds(): ReadonlySet<string> {
-  const out = new Set<string>()
-  for (const kind of batchableKinds().keys()) {
-    const ids = sceneRegistry.byType[kind]
-    if (!ids) continue
-    // A compiled node is drawn by compiler pages; its stand-in has nothing to batch, and
-    // offering it cost every wave a candidate scan per compiled node.
-    for (const id of ids) if (!sceneRegistry.nodes.get(id)?.userData.compilerStandIn) out.add(id)
+const mountedBatches = new WeakMap<
+  object,
+  {
+    revision: number
+    kinds: ReadonlyMap<string, BatchableConfig>
+    ids: ReadonlySet<string>
   }
+>()
+
+export function getBatchableNodeIds(): ReadonlySet<string> {
+  const nodes = useScene.document.retainedView().nodes
+  const kinds = batchableKinds()
+  const revision = sceneRegistry.revision
+  const previous = mountedBatches.get(nodes)
+  if (previous?.revision === revision && previous.kinds === kinds) return previous.ids
+  const out = new Set<string>()
+  for (const id of sceneRegistry.mounted.keys()) {
+    const node = nodes[id as AnyNodeId]
+    if (node && kinds.has(node.type)) out.add(id)
+  }
+  mountedBatches.set(nodes, { revision, kinds, ids: out })
   return out
 }

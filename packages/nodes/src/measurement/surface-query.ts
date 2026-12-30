@@ -6,6 +6,7 @@ import {
   measurementDistance,
   measurementFeatureLength,
   sceneRegistry,
+  TUNING,
   useScene,
 } from '@pascal-app/core'
 import type { MeasurementAxis, MeasurementAxisGuide, MeasurementPoint } from '@pascal-app/editor'
@@ -25,13 +26,8 @@ import {
 } from 'three'
 import { matchMeasurementFeatureForNode } from './resolve'
 
-const AXIS_SNAP_DISTANCE_PX = 16
-const AXIS_SNAP_RELEASE_DISTANCE_PX = 24
-const PROXIMITY_GUIDE_DISTANCE_PX = 40
-const VERTEX_HANDLE_DISTANCE_PX = 12
 const SURFACE_VERIFY_HALF_SPAN = 0.08
-const SURFACE_VERIFY_TOLERANCE = 0.012
-const SEMANTIC_FEATURE_SNAP_DISTANCE = 0.2
+export const SURFACE_VERIFY_TOLERANCE = 0.012
 const AXIS_INTERSECTION_MIN_DISTANCE = 0.05
 const MAX_AXIS_INTERSECTIONS_PER_DIRECTION = 4
 const UNREGISTERED_ROOT_REFRESH_MS = 500
@@ -167,9 +163,9 @@ export function projectMeasurementPointToPlanarAxes(
 
 export function selectClosestVerifiedAxisProjection(
   candidates: readonly MeasurementAxisCandidate[],
-  threshold = AXIS_SNAP_DISTANCE_PX,
+  threshold = TUNING.measure.axisPx,
   lockedAxis: MeasurementAxis | null = null,
-  releaseThreshold = AXIS_SNAP_RELEASE_DISTANCE_PX,
+  releaseThreshold = TUNING.measure.axisHeldPx,
   lockedFrom: MeasurementPoint | null = null,
 ): MeasurementAxisProjection | null {
   const closest = selectClosestAxisCandidate(
@@ -184,9 +180,9 @@ export function selectClosestVerifiedAxisProjection(
 
 export function selectAxisCandidateForSurfaceVerification<T extends MeasurementAxisCandidate>(
   candidates: readonly T[],
-  threshold = AXIS_SNAP_DISTANCE_PX,
+  threshold = TUNING.measure.axisPx,
   lockedAxis: MeasurementAxis | null = null,
-  releaseThreshold = AXIS_SNAP_RELEASE_DISTANCE_PX,
+  releaseThreshold = TUNING.measure.axisHeldPx,
   lockedFrom: MeasurementPoint | null = null,
 ): T | null {
   if (lockedAxis) {
@@ -209,29 +205,9 @@ export function selectAxisCandidateForSurfaceVerification<T extends MeasurementA
   }, null)
 }
 
-export function measurementVertexSnapAnchors(
-  points: readonly MeasurementPoint[],
-  index: number,
-  polygon: boolean,
-): MeasurementPoint[] {
-  if (!Number.isInteger(index) || index < 0 || index >= points.length || points.length < 2) {
-    return []
-  }
-  const neighborIndices =
-    polygon && points.length >= 3
-      ? [(index - 1 + points.length) % points.length, (index + 1) % points.length]
-      : [index - 1, index + 1]
-  return Array.from(new Set(neighborIndices))
-    .filter(
-      (neighborIndex) =>
-        neighborIndex >= 0 && neighborIndex < points.length && neighborIndex !== index,
-    )
-    .map((neighborIndex) => [...points[neighborIndex]!] as MeasurementPoint)
-}
-
 export function selectClosestMeasurementVertexIndex(
   screenDistances: readonly number[],
-  threshold = VERTEX_HANDLE_DISTANCE_PX,
+  threshold = TUNING.measure.pointPx,
 ): number | null {
   let closestIndex: number | null = null
   let closestDistance = threshold
@@ -422,6 +398,29 @@ function toLocalSurfaceHit(hit: WorldSurfaceHit, levelObject: Object3D): LocalSu
   }
 }
 
+/** A level's point in the frame the previews are drawn in: the building's, or the world without one. */
+export function localToPreviewFrame(
+  levelObject: Object3D,
+  buildingObject: Object3D | null,
+  point: MeasurementPoint,
+): Vector3 {
+  const worldPoint = levelObject.localToWorld(new Vector3(...point))
+  return buildingObject ? buildingObject.worldToLocal(worldPoint) : worldPoint
+}
+
+export function localNormalToPreviewFrame(
+  levelObject: Object3D,
+  buildingObject: Object3D | null,
+  normal: MeasurementPoint,
+): Vector3 {
+  const result = new Vector3(...normal).applyQuaternion(
+    levelObject.getWorldQuaternion(new Quaternion()),
+  )
+  if (buildingObject)
+    result.applyQuaternion(buildingObject.getWorldQuaternion(new Quaternion()).invert())
+  return result.normalize()
+}
+
 export function selectMeasurementSurfaceHit(
   hits: readonly WorldSurfaceHit[],
   levelObject: Object3D,
@@ -473,7 +472,7 @@ export function selectMeasurementSurfaceHit(
   )
 }
 
-function setRayFromPointer(
+export function setRayFromPointer(
   raycaster: Raycaster,
   pointer: Vector2,
   event: MouseEvent | PointerEvent,
@@ -624,9 +623,9 @@ function resolveSurfacePoint(
   if (args.applyMagneticSnap) {
     const candidateToVerify = selectAxisCandidateForSurfaceVerification(
       projectedCandidates,
-      AXIS_SNAP_DISTANCE_PX,
+      TUNING.measure.axisPx,
       lockedGuide?.axis ?? null,
-      AXIS_SNAP_RELEASE_DISTANCE_PX,
+      TUNING.measure.axisHeldPx,
       lockedGuide?.from ?? null,
     )
     if (candidateToVerify) {
@@ -643,9 +642,9 @@ function resolveSurfacePoint(
   const selected = args.applyMagneticSnap
     ? selectClosestAxisCandidate(
         projectedCandidates,
-        AXIS_SNAP_DISTANCE_PX,
+        TUNING.measure.axisPx,
         lockedGuide?.axis ?? null,
-        AXIS_SNAP_RELEASE_DISTANCE_PX,
+        TUNING.measure.axisHeldPx,
         lockedGuide?.from ?? null,
       )
     : null
@@ -667,8 +666,7 @@ function resolveSurfacePoint(
 
   const passive = projectedCandidates
     .filter(
-      (candidate) =>
-        !candidate.proximity || candidate.screenDistance <= PROXIMITY_GUIDE_DISTANCE_PX,
+      (candidate) => !candidate.proximity || candidate.screenDistance <= TUNING.measure.guidePx,
     )
     .reduce<(typeof projectedCandidates)[number] | null>(
       (closest, candidate) =>
@@ -819,7 +817,7 @@ export function createMeasurementSurfaceQuerySession(
 
 export function associateSurfaceHit(
   hit: LocalSurfaceHit,
-  maxDistance = SEMANTIC_FEATURE_SNAP_DISTANCE,
+  maxDistance = TUNING.measure.feature,
 ): LocalSurfaceHit & {
   anchor?: MeasurementFeatureAnchor
   semantic?: {

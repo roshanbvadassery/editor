@@ -9,6 +9,7 @@ import {
   readFloorplanContext,
   type SlabNode,
   slabPolygonContextFromGeometry,
+  union,
 } from '@pascal-app/core'
 
 /**
@@ -60,12 +61,10 @@ export function buildSlabFloorplan(node: SlabNode, ctx: GeometryContext): Floorp
   }
   const segments: string[] = [ring(outer)]
 
-  const holes = node.holes ?? []
-  for (const hole of [...holes, ...hostedCutterHoles(node, cutterContextNodes(node, ctx))]) {
-    if (hole.length < 3) continue
-    const holePts: FloorplanPoint[] = hole.map(([x, z]) => [x, z] as FloorplanPoint)
-    segments.push(ring(holePts))
-  }
+  const holes = [...(node.holes ?? []), ...hostedCutterHoles(node, cutterContextNodes(node, ctx))]
+  // As one void, whichever way each was drawn and wherever they overlap.
+  for (const part of union(holes.filter((hole) => hole.length >= 3)))
+    for (const hole of [part.outer, ...part.holes]) segments.push(ring(hole))
 
   const stroke = showSelectedChrome && palette ? palette.selectedStroke : '#475569'
   // On a sheet the slab is its edge: printed, the wash tinted every room the
@@ -85,6 +84,7 @@ export function buildSlabFloorplan(node: SlabNode, ctx: GeometryContext): Floorp
     {
       kind: 'path',
       d: segments.join(' '),
+      fillRule: 'evenodd',
       fill,
       fillOpacity: showSelectedChrome ? 0.45 : 0.6,
       stroke,
@@ -127,58 +127,7 @@ export function buildSlabFloorplan(node: SlabNode, ctx: GeometryContext): Floorp
         strokeDasharray: '0.08 0.06',
       })
     }
-    appendRingEditor(children, polygon, undefined)
-    holes.forEach((hole, holeIndex) => {
-      if (hole.length >= 3) appendRingEditor(children, hole, holeIndex)
-    })
   }
 
   return { kind: 'group', children }
-}
-
-/**
- * Push vertex / midpoint / edge handles for a single ring (boundary or
- * hole). `holeIndex === undefined` targets `node.polygon`; otherwise
- * `node.holes[holeIndex]`. Emits in this order so the hit-test
- * priority is sensible: edges first (largest hit area, lowest z),
- * then midpoints, then vertices on top.
- */
-function appendRingEditor(
-  children: FloorplanGeometry[],
-  ring: ReadonlyArray<readonly [number, number]>,
-  holeIndex: number | undefined,
-): void {
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i]!
-    const b = ring[(i + 1) % ring.length]!
-    children.push({
-      kind: 'edge-handle',
-      x1: a[0],
-      y1: a[1],
-      x2: b[0],
-      y2: b[1],
-      affordance: 'move-edge',
-      payload: { holeIndex, edgeIndex: i },
-    })
-  }
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i]!
-    const b = ring[(i + 1) % ring.length]!
-    children.push({
-      kind: 'midpoint-handle',
-      point: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
-      affordance: 'add-vertex',
-      payload: { holeIndex, edgeIndex: i },
-    })
-  }
-  for (let i = 0; i < ring.length; i++) {
-    const [x, z] = ring[i]!
-    children.push({
-      kind: 'endpoint-handle',
-      point: [x, z],
-      state: 'idle',
-      affordance: 'move-vertex',
-      payload: { holeIndex, vertexIndex: i },
-    })
-  }
 }

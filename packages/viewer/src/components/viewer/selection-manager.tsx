@@ -1,5 +1,4 @@
 'use client'
-
 import {
   type AnyNode,
   type AnyNodeId,
@@ -8,20 +7,24 @@ import {
   emitter,
   getSelectableKinds,
   type ItemNode,
+  isNativeColumn,
+  isNativeSlab,
+  isNativeWall,
   type LevelNode,
   type NodeEvent,
+  nodeCrossesLevel,
   pointInPolygon,
   resolveSelectionProxyId,
   sceneRegistry,
   useNodes,
   useRegistryVersion,
-  useScene,
   type WallNode,
   type ZoneNode,
 } from '@pascal-app/core'
 import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { Vector3 } from 'three'
+import { liveFrameNodes } from '../../lib/element-group-transform'
 import { selectionClickAllowed } from '../../lib/pointer-gesture'
 import useViewer from '../../store/use-viewer'
 import { useViewerEngine } from './viewer-island'
@@ -97,7 +100,8 @@ interface SelectionStrategy {
 }
 
 const isNodeOnLevel = (node: AnyNode, levelId: string): boolean => {
-  const nodes = useScene.getState().nodes
+  const nodes = liveFrameNodes()
+  if (nodeCrossesLevel(node, levelId, nodes)) return true
   const seen = new Set<string>()
   let parentId = node.parentId
   while (parentId && !seen.has(parentId)) {
@@ -110,7 +114,7 @@ const isNodeOnLevel = (node: AnyNode, levelId: string): boolean => {
 
 // Check if a node is on the selected level and within the selected zone's polygon
 const isNodeInZone = (node: AnyNode, levelId: string, zoneId: string): boolean => {
-  const nodes = useScene.getState().nodes
+  const nodes = liveFrameNodes()
   const zone = nodes[zoneId as keyof typeof nodes] as ZoneNode | undefined
   if (!zone?.polygon?.length) return false
 
@@ -130,12 +134,12 @@ const isNodeInZone = (node: AnyNode, levelId: string, zoneId: string): boolean =
     return pointInPolygonWithTolerance(item.position[0], item.position[2], zone.polygon)
   }
 
-  if (node.type === 'column') {
+  if (isNativeColumn(node)) {
     const column = node as ColumnNode
     return pointInPolygonWithTolerance(column.position[0], column.position[2], zone.polygon)
   }
 
-  if (node.type === 'wall') {
+  if (isNativeWall(node)) {
     const wall = node as WallNode
     const startIn = pointInPolygonWithTolerance(wall.start[0], wall.start[1], zone.polygon)
     const endIn = pointInPolygonWithTolerance(wall.end[0], wall.end[1], zone.polygon)
@@ -149,7 +153,7 @@ const isNodeInZone = (node: AnyNode, levelId: string, zoneId: string): boolean =
     return startIn || endIn
   }
 
-  if (node.type === 'slab' || node.type === 'ceiling') {
+  if (isNativeSlab(node) || node.type === 'ceiling') {
     const poly = (node as { polygon: [number, number][] }).polygon
     if (!poly?.length) return false
     // Check if any point of the node's polygon is in the zone (with tolerance)
@@ -250,7 +254,7 @@ const getStrategy = (): SelectionStrategy | null => {
     handleClick: (node, nativeEvent) => {
       let nodeToSelect = node
       if (node.type === 'roof-segment' && node.parentId) {
-        const parentNode = useScene.getState().nodes[node.parentId as AnyNodeId]
+        const parentNode = liveFrameNodes()[node.parentId as AnyNodeId]
         if (parentNode && parentNode.type === 'roof') {
           nodeToSelect = parentNode
         }
@@ -259,7 +263,7 @@ const getStrategy = (): SelectionStrategy | null => {
       const { selectedIds } = useViewer.getState().selection
       const proxyId = resolveSelectionProxyId(
         nodeToSelect,
-        useScene.getState().nodes as Record<string, AnyNode | undefined>,
+        liveFrameNodes() as Record<string, AnyNode | undefined>,
       )
       useViewer
         .getState()
@@ -317,7 +321,7 @@ export const SelectionManager = () => {
       if (event.node.type === 'ceiling') return
       if (strategy.isValid(event.node)) {
         event.stopPropagation()
-        if (event.node.type === 'slab') {
+        if (isNativeSlab(event.node)) {
           useViewer.getState().setHoveredId(null)
           return
         }
@@ -326,7 +330,7 @@ export const SelectionManager = () => {
           .setHoveredId(
             resolveSelectionProxyId(
               event.node,
-              useScene.getState().nodes as Record<string, AnyNode | undefined>,
+              liveFrameNodes() as Record<string, AnyNode | undefined>,
             ),
             event.subId,
           )
@@ -342,7 +346,7 @@ export const SelectionManager = () => {
         event.stopPropagation()
         const targetId = resolveSelectionProxyId(
           event.node,
-          useScene.getState().nodes as Record<string, AnyNode | undefined>,
+          liveFrameNodes() as Record<string, AnyNode | undefined>,
         )
         if (useViewer.getState().hoveredId === targetId) {
           useViewer.getState().setHoveredId(null)
@@ -486,9 +490,12 @@ export const OutlinerSync = () => {
     outliner.selectedObjects.length = 0
     for (const id of new Set([...selection.selectedIds, ...externalSelectedIds])) {
       const node = nodes[id as AnyNodeId]
-      if (node?.type === 'slab') continue
-      const compiled =
-        engine?.compiler.outline(selectedSubId?.startsWith(id) ? selectedSubId : id) ?? []
+      if (isNativeSlab(node)) continue
+      const part = selectedSubId?.startsWith(id)
+        ? engine?.compiler.outline(selectedSubId)
+        : undefined
+      // A part that is not drawn on its own (a curtain wall's panel) leaves the whole outlined.
+      const compiled = part?.length ? part : (engine?.compiler.outline(id) ?? [])
       if (compiled.length) outliner.selectedObjects.push(...compiled)
       else {
         const obj = sceneRegistry.nodes.get(id)
@@ -500,7 +507,7 @@ export const OutlinerSync = () => {
     outliner.hoveredObjects.length = 0
     if (hoveredId) {
       const hoveredNode = nodes[hoveredId as AnyNodeId]
-      if (hoveredNode?.type !== 'slab') {
+      if (!isNativeSlab(hoveredNode)) {
         const compiled = engine?.compiler.outline(hoveredSubId ?? hoveredId) ?? []
         if (compiled.length) outliner.hoveredObjects.push(...compiled)
         else {

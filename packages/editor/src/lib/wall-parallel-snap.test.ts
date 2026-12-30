@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { WallNode } from '@pascal-app/core'
+import { TUNING, WallNode } from '@pascal-app/core'
 import {
   nearestWallParallelTarget,
   nudgeWallPosition,
-  WALL_PARALLEL_SNAP_RADIUS,
   wallParallelTargets,
 } from './wall-parallel-snap'
 
@@ -40,6 +39,23 @@ describe('wallParallelTargets', () => {
     expect(new Set(ids)).toEqual(new Set(['wall_top', 'wall_other']))
   })
 
+  test('a wall stops where one that meets it at a corner closes, whatever it lines up with', () => {
+    const link = (port: 'start' | 'end', target: string, targetPort: 'start' | 'end') => ({
+      mode: 'linked',
+      port,
+      target: `wall_${target}`,
+      targetPort,
+    })
+    const own = wall('own', [0, 3], [5, 3], { ...outside, links: [link('end', 'return', 'end')] })
+    const back = wall('return', [5, 2.13], [5, 3], { links: [link('end', 'own', 'end')] })
+    const inner = wall('inner', [5, 2.13], [9, 2.13])
+    const targets = wallParallelTargets(own, DOWN, [own, back, inner])
+    expect(nearestWallParallelTarget(targets, 2.2)?.position).toBeCloseTo(2.13, 9)
+    // One at an angle does not close anywhere.
+    const slanted = wall('return', [6, 2.13], [5, 3], { links: back.links })
+    expect(wallParallelTargets(own, DOWN, [own, slanted])).toEqual([])
+  })
+
   test('walls of different thickness line up face to face and centre to centre', () => {
     const moving = wall('moving', [5, 1], [8, 1], { ...outside, thickness: 0.2 })
     const top = wall('top', [0, 0], [4, 0], { ...outside, thickness: 0.1 })
@@ -64,7 +80,7 @@ describe('nearestWallParallelTarget', () => {
     const moving = wall('moving', [5, 0.3], [8, 0.3], outside)
     const targets = wallParallelTargets(moving, DOWN, [wall('top', [0, 0], [4, 0], outside)])
     expect(nearestWallParallelTarget(targets, 0.1)?.position).toBeCloseTo(0)
-    expect(nearestWallParallelTarget(targets, WALL_PARALLEL_SNAP_RADIUS + 0.01)).toBeNull()
+    expect(nearestWallParallelTarget(targets, TUNING.line.parallelWall + 0.01)).toBeNull()
   })
 })
 

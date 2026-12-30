@@ -4,7 +4,7 @@ import {
   type AnyNodeId,
   type ChimneyNode,
   type RoofSegmentNode,
-  useLiveNodeOverrides,
+  useDrawnOverrides,
   useRegistry,
   useScene,
 } from '@pascal-app/core'
@@ -24,6 +24,7 @@ import {
   usePlainPartBuffer,
   usePlainSlotMaterials,
 } from '../shared/use-plain-geometry-render'
+import { useRoofSeat } from '../shared/use-roof-seat'
 import {
   buildChimneyPlainResult,
   chimneyMaterialSlots,
@@ -67,41 +68,24 @@ const ChimneyRenderer = ({ node: storeNode }: { node: ChimneyNode }) => {
   const sceneTheme = useViewer((s) => s.sceneTheme)
   const sceneMaterials = useScene((s) => s.materials)
 
-  const overrides = useLiveNodeOverrides(
-    (state) => state.get(storeNode.id as AnyNodeId) as Partial<ChimneyNode> | undefined,
-  )
-  const node = useMemo<ChimneyNode>(
-    () => (overrides ? { ...storeNode, ...overrides } : storeNode),
-    [storeNode, overrides],
-  )
+  const [node, segment] = useRoofSeat(storeNode)
 
-  const segmentStore = useScene((state) =>
-    node.roofSegmentId
-      ? (state.nodes[node.roofSegmentId as AnyNodeId] as RoofSegmentNode | undefined)
-      : undefined,
-  )
-  const segmentOverrides = useLiveNodeOverrides((s) =>
+  const segmentOverrides = useDrawnOverrides((s) =>
     node.roofSegmentId
       ? (s.get(node.roofSegmentId as AnyNodeId) as Partial<RoofSegmentNode> | undefined)
       : undefined,
   )
-  const segment = useMemo<RoofSegmentNode | undefined>(
-    () =>
-      segmentStore
-        ? segmentOverrides
-          ? ({ ...segmentStore, ...segmentOverrides } as RoofSegmentNode)
-          : segmentStore
-        : undefined,
-    [segmentStore, segmentOverrides],
-  )
+  const roofSegment =
+    (useScene((s) => s.nodes[node.roofSegmentId as AnyNodeId]) as RoofSegmentNode | undefined) ??
+    segment
   const brushSegment = useMemo<RoofSegmentNode | undefined>(() => {
-    if (!segmentStore) return undefined
-    if (!segmentOverrides) return segmentStore
+    if (!roofSegment) return undefined
+    if (!segmentOverrides) return roofSegment
     const { trim: _trim, ...nonTrimOverrides } = segmentOverrides
     return Object.keys(nonTrimOverrides).length > 0
-      ? ({ ...segmentStore, ...nonTrimOverrides } as RoofSegmentNode)
-      : segmentStore
-  }, [segmentStore, segmentOverrides])
+      ? ({ ...roofSegment, ...nonTrimOverrides } as RoofSegmentNode)
+      : roofSegment
+  }, [roofSegment, segmentOverrides])
 
   // Segment brushes survive chimney slider drags and trim-only roof drags (which don't alter untrimmed brushes).
   const segmentBrushes = useMemo(

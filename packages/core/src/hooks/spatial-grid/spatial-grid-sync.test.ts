@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { encodeTerrainField } from '../../lib/terrain-codec'
 import { applyHeightPatch, createTerrainField, flattenPatch } from '../../lib/terrain-field'
 import { nodeRegistry, registerNode } from '../../registry'
+import { registerEditRule } from '../../registry/edit-rules'
 import type { AnyNodeDefinition } from '../../registry/types'
 import {
   type AnyNode,
@@ -10,9 +11,11 @@ import {
   ItemNode,
   LevelNode,
   SlabNode,
+  StairNode,
   WallNode,
   ZoneNode,
 } from '../../schema'
+import { elementBaseKind } from '../../schema/element-base-kinds'
 import useLiveTerrain from '../../store/use-live-terrain'
 import useScene, { clearSceneHistory } from '../../store/use-scene'
 import { spatialGridManager } from './spatial-grid-manager'
@@ -65,6 +68,9 @@ function makeLevel(id: string, ordinal: number, height: number, children: string
 }
 
 function makeChild(id: string, type: string, parentId: string): AnyNode {
+  if (type === 'wall')
+    return WallNode.parse({ id, parentId, start: [0, 1], end: [4, 1], thickness: 0.1 })
+  if (type === 'stair') return StairNode.parse({ id, parentId })
   return {
     id,
     type,
@@ -85,6 +91,9 @@ function makeSlab(id: string, parentId: string, overrides: Partial<AnyNode> = {}
   return {
     id,
     type: 'slab',
+    shapeSource: { kind: 'native', recipeId: 'slab' },
+    params: {},
+    containedIn: parentId,
     object: 'node',
     parentId,
     visible: true,
@@ -149,6 +158,45 @@ describe('spatial-grid sync dirty rules (vertical model)', () => {
   afterEach(() => {
     stopSync()
     stopSync = () => {}
+  })
+
+  test('a failed edit leaves no staged support in the grid', () => {
+    const slab = SlabNode.parse({
+      id: 'slab_test',
+      parentId: level0.id,
+      elevation: 1.25,
+      polygon: [
+        [20, 0],
+        [25, 0],
+        [25, 5],
+        [20, 5],
+      ],
+    })
+    const unregister = registerEditRule({
+      id: 'test:reject-staged-slab',
+      settle({ after }) {
+        if (after[slab.id]) throw Error('failed after staging')
+        return null
+      },
+    })
+    try {
+      expect(() =>
+        useScene.transaction(() => {
+          useScene.getState().updateNode(wall.id, { end: [5, 1] } as never)
+          useScene.getState().createNode(slab, level0.id)
+        }),
+      ).toThrow('failed after staging')
+      expect(useScene.getState().nodes[slab.id]).toBeUndefined()
+      expect(useScene.temporal.getState().pastStates).toHaveLength(0)
+      useScene.getState().updateNode(wall.id, { name: 'unchanged support' })
+      expect(spatialGridManager.getSlabElevationAt(level0.id, 23, 3)).toBe(0)
+      expect(
+        spatialGridManager.getSlabSupportForItem(level0.id, [23, 0, 3], [0.2, 1, 0.2], [0, 0, 0])
+          ?.slabId,
+      ).not.toBe(slab.id)
+    } finally {
+      unregister()
+    }
   })
 
   test('changing a level height marks its wall/stair/ceiling/fence children dirty', () => {
@@ -291,6 +339,67 @@ describe('spatial-grid sync dirty rules (room boundaries)', () => {
     })
     expect(dirtyIds()).toEqual(['wall_r1', 'wall_r2', 'wall_r3'])
   })
+
+  test('a kind of a plugin that bounds rooms is asked as a wall or a room separator is', () => {
+    const restore = nodeRegistry._snapshot()
+    const line = {
+      start: z.tuple([z.number(), z.number()]),
+      end: z.tuple([z.number(), z.number()]),
+    }
+    const kind = (type: string, capabilities: object) =>
+      registerNode({
+        kind: type,
+        schemaVersion: 1,
+        schema: z.object({ id: z.string(), type: z.literal(type), ...line }),
+        category: 'structure',
+        defaults: () => ({}),
+        capabilities,
+      } as unknown as AnyNodeDefinition)
+    kind('screen', { boundsRooms: 'body' })
+    kind('threshold', { boundsRooms: 'line', grid: { changes: { room: ['end'] } } })
+    const boundary = (id: string, type: string, z: number) =>
+      ({
+        ...makeChild(id, type, 'level_r'),
+        containedIn: 'level_r',
+        start: [0, z],
+        end: [4, z],
+      }) as unknown as AnyNode
+    const screens = [
+      boundary('wall_screen_near', 'screen', 4),
+      boundary('wall_screen_far', 'screen', 40),
+    ]
+    const threshold = boundary('threshold_a', 'threshold', 2)
+    const set = (nodes: Record<string, AnyNode>) => {
+      useScene.setState({ nodes: { ...useScene.getState().nodes, ...nodes } })
+      const dirty = dirtyIds().filter((id) => id.startsWith('wall_screen'))
+      useScene.setState({ dirtyNodes: new Set<AnyNodeId>() })
+      return dirty
+    }
+    try {
+      const children = [
+        ...(level as LevelNode).children,
+        'wall_screen_near',
+        'wall_screen_far',
+        threshold.id,
+      ]
+      set(nodesFor({ ...level, children } as AnyNode, ...screens, threshold))
+      const zone = useScene.getState().nodes['zone_r' as AnyNodeId]!
+      const listed = {
+        ...zone,
+        boundaryWallIds: ['wall_r1', 'wall_r2', 'wall_screen_far'],
+      } as AnyNode
+      expect(set(nodesFor(listed))).toEqual(['wall_screen_far'])
+      // In another shape: those listed, and what the outline touches.
+      const unlisted = { ...zone, polygon: SQUARE.map(([x, z]) => [x * 1.25, z]) } as AnyNode
+      expect(set(nodesFor(unlisted))).toEqual(['wall_screen_far', 'wall_screen_near'])
+      expect(set(nodesFor({ ...threshold, end: [3, 2] } as unknown as AnyNode))).toEqual([
+        'wall_screen_far',
+        'wall_screen_near',
+      ])
+    } finally {
+      restore()
+    }
+  })
 })
 
 describe('spatial-grid sync dirty rules (deck-attached stairs)', () => {
@@ -398,6 +507,32 @@ describe('sync dirty helpers (pure)', () => {
     expect(marked.sort()).toEqual(['ceiling_a', 'wall_a'])
   })
 
+  test('a floor marks the ceilings of its own level, which hang under the plane it carries', () => {
+    const nodes = nodesFor(
+      makeLevel('level_0', 0, 2.5, ['slab_a', 'ceiling_a']),
+      makeSlab('slab_a', 'level_0', { plateRole: 'base' }),
+      makeChild('ceiling_a', 'ceiling', 'level_0'),
+    )
+
+    const { marked, markDirty } = collect()
+    markCoveringDependentsBelow('level_0', nodes, markDirty)
+    expect(marked).toEqual(['ceiling_a'])
+  })
+
+  test('a base plate given another floor height marks the ceilings of its level', () => {
+    const plate = makeSlab('slab_a', 'level_0', { plateRole: 'base' })
+    const raised = { ...plate, floorHeight: 0.3 } as AnyNode
+    const nodes = nodesFor(
+      makeLevel('level_0', 0, 2.5, ['slab_a', 'ceiling_a']),
+      raised,
+      makeChild('ceiling_a', 'ceiling', 'level_0'),
+    )
+
+    const { marked, markDirty } = collect()
+    markSlabChangeDependents(plate as never, raised as never, nodes, markDirty)
+    expect(marked).toEqual(['ceiling_a'])
+  })
+
   test('markCoveringDependentsBelow is a no-op for the lowest level', () => {
     const nodes = nodesFor(
       makeLevel('level_0', 0, 2.5, ['wall_a']),
@@ -471,20 +606,25 @@ describe('spatial-grid sync dirty rules (terrain support)', () => {
     return {
       id,
       type: 'column',
+      shapeSource: { kind: 'native', recipeId: 'column' },
+      params: {},
+      containedIn: parentId.startsWith('level_') ? parentId : 'level_0',
+      ...(!parentId.startsWith('level_') ? { partOf: { assemblyId: parentId, partId: id } } : {}),
       object: 'node',
       parentId,
       visible: true,
       metadata: {},
       children: [],
       position,
-      rotation: [0, 0, 0],
+      rotation: 0,
     } as unknown as AnyNode
   }
 
   function registerFloorPlaced(kind: string) {
     registerNode({
       kind,
-      schemaVersion: 1,
+      schemaVersion: elementBaseKind(kind)?.version ?? 1,
+      ...(elementBaseKind(kind) ? { elementBase: true as const } : {}),
       schema: z.object({ type: z.literal(kind) }) as never,
       category: 'structure',
       defaults: () => ({}) as never,
@@ -586,7 +726,7 @@ describe('spatial-grid sync dirty rules (terrain support)', () => {
     useScene.setState({
       nodes: {
         ...useScene.getState().nodes,
-        site_test: makeSite({ terrain, polygon: { points: SQUARE } }),
+        site_test: makeSite({ terrain, polygon: { type: 'polygon', points: SQUARE } }),
       } as never,
     })
 
@@ -758,8 +898,18 @@ describe('temporal writes update slab support dependencies', () => {
     })
     const upper = LevelNode.parse({ id: 'level_other_band', level: 1 })
     const upperItem = { ...item, id: 'item_upper_band', parentId: upper.id } as AnyNode
-    const upperWall = { ...wall, id: 'wall_upper_band', parentId: upper.id } as AnyNode
-    const upperSlab = { ...slab, id: 'slab_upper_band', parentId: upper.id } as AnyNode
+    const upperWall = {
+      ...wall,
+      id: 'wall_upper_band',
+      parentId: upper.id,
+      containedIn: upper.id,
+    } as AnyNode
+    const upperSlab = {
+      ...slab,
+      id: 'slab_upper_band',
+      parentId: upper.id,
+      containedIn: upper.id,
+    } as AnyNode
     useScene.setState({
       nodes: nodesFor(
         level,
@@ -847,7 +997,11 @@ describe('temporal writes update slab support dependencies', () => {
     })
     stop = initSpatialGridSync()
     const script = (height: number) => ({
-      manifest: { bounds: { min: [0, 0, 0], max: [4, height, 4] } },
+      kind: 'script',
+      script: 'a'.repeat(64),
+      artifact: 'b'.repeat(64),
+      inputs: 'test',
+      manifest: { triangles: 2, bounds: { min: [0, 0, 0], max: [4, height, 4] } },
     })
     for (const floor of [{ script: script(0.018) }, { script: script(0.012) }, {}]) {
       useScene.getState().dirtyNodes.clear()
@@ -883,7 +1037,11 @@ describe('temporal writes update slab support dependencies', () => {
     })
     stop = initSpatialGridSync()
     const script = (height: number) => ({
-      manifest: { bounds: { min: [0, 0, 0], max: [4, height, 4] } },
+      kind: 'script',
+      script: 'a'.repeat(64),
+      artifact: 'b'.repeat(64),
+      inputs: 'test',
+      manifest: { triangles: 2, bounds: { min: [0, 0, 0], max: [4, height, 4] } },
     })
     for (const surfaceScript of [script(0.025), script(0.02), undefined]) {
       useScene.getState().dirtyNodes.clear()
@@ -899,7 +1057,7 @@ describe('temporal writes update slab support dependencies', () => {
     }
   })
 
-  test('slab reparent and undo mark covering dependents below both parent levels', async () => {
+  test('slab reparent and undo mark covering dependents of and below both parent levels', async () => {
     const levels = [0, 1, 2, 3].map((ordinal) =>
       makeLevel(`level_${ordinal}`, ordinal, 2.5, [
         `wall_covering_${ordinal}`,
@@ -929,6 +1087,7 @@ describe('temporal writes update slab support dependencies', () => {
     const expected = [
       'ceiling_covering_1',
       'ceiling_covering_2',
+      'ceiling_covering_3',
       'wall_covering_1',
       'wall_covering_2',
     ]
@@ -936,7 +1095,7 @@ describe('temporal writes update slab support dependencies', () => {
     useScene.setState({
       nodes: {
         ...useScene.getState().nodes,
-        [slab.id]: { ...slab, parentId: 'level_3' } as AnyNode,
+        [slab.id]: { ...slab, parentId: 'level_3', containedIn: 'level_3' } as AnyNode,
         level_2: { ...levels[2]!, children: ['wall_covering_2', 'ceiling_covering_2'] } as AnyNode,
         level_3: {
           ...levels[3]!,
@@ -1102,4 +1261,65 @@ describe('bulk slab-change guard', () => {
     } as Record<AnyNodeId, AnyNode>)
     expect(useScene.getState().dirtyNodes.has(wall.id as AnyNodeId)).toBe(true)
   })
+})
+
+test('hosted items survive child-first packets and later host updates', async () => {
+  const document = useScene.document
+  const original = document.snapshot()
+  const level = makeLevel('level_mount', 0, 3, ['wall_mount', 'ceiling_mount'])
+  const wall = {
+    ...makeChild('wall_mount', 'wall', level.id),
+    children: ['item_wall'],
+    height: 3,
+  } as AnyNode
+  const ceiling = {
+    ...makeChild('ceiling_mount', 'ceiling', level.id),
+    children: ['item_ceiling'],
+    height: 3,
+  } as AnyNode
+  const item = (attachTo: string, host: AnyNode) =>
+    ItemNode.parse({
+      id: `item_${attachTo}`,
+      parentId: host.id,
+      position: [2, 1, 2],
+      asset: {
+        id: 'lamp',
+        name: 'Lamp',
+        category: 'lamp',
+        src: '/lamp.glb',
+        dimensions: [1, 1, 1],
+        attachTo,
+      },
+    })
+  spatialGridManager.clear()
+  const stop = initSpatialGridSync()
+  try {
+    const publish = (nodes: AnyNode[], append: boolean) =>
+      document.loadChunked(
+        { ...original, nodes: nodesFor(...nodes), rootNodeIds: [level.id] },
+        {
+          epoch: 'mounts',
+          batch: { append, final: append, rank: {} },
+        },
+      )
+    const collisions = () => [
+      spatialGridManager.getWallForItem(level.id, 'item_wall'),
+      spatialGridManager.canPlaceOnWall(level.id, wall.id, 2, 1, [1, 1, 1]).conflictIds,
+      spatialGridManager.canPlaceOnCeiling(ceiling.id, [2, 1, 2], [1, 1, 1], [0, 0, 0]).conflictIds,
+    ]
+    await publish([item('wall', wall), item('ceiling', ceiling), level, wall, ceiling], false)
+    const first = collisions()
+    await publish(
+      [
+        { ...wall, name: 'West' },
+        { ...ceiling, name: 'Cover' },
+      ],
+      true,
+    )
+    expect([first, collisions()]).toEqual(Array(2).fill([wall.id, ['item_wall'], ['item_ceiling']]))
+  } finally {
+    stop()
+    document.load(original)
+    spatialGridManager.clear()
+  }
 })

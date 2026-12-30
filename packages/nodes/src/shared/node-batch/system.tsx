@@ -5,21 +5,27 @@ import {
   type AnyNodeId,
   emitter,
   sceneRegistry,
+  useDrawnOverrides,
+  useDrawnTransforms,
   useInteractive,
-  useLiveNodeOverrides,
-  useLiveTransforms,
   useScene,
 } from '@pascal-app/core'
 import {
+  canFilterIsolationBatches,
   createBatchSettleWindow,
   familyForNode,
   getPendingWallRebuildCount,
+  hasActiveLegacyIntentFollowerPreview,
   isIsolationActive,
+  isLegacyIntentFollowerPreviewActive,
   isNodeRevealing,
+  levelVisibilityKey,
+  liveFrameNodes,
   PERF_OVERLAY_ENABLED,
   pendingPerfWork,
   publishPerfBatchStats,
   registerMaterialCacheCleanup,
+  subscribeLegacyIntentFollowerPreview,
   subscribeNodeGeometryRebuilds,
   useViewer,
   xrayActive,
@@ -145,10 +151,7 @@ let knownNodeIds: ReadonlySet<string> | null = null
 const waveDebug = { runs: 0, stale: 0, candidates: 0, joined: 0, nullCandidates: 0 }
 let lastNodeChangeAtMs = 0
 let batchingSuspended = false
-let lastLevelMode: string | undefined
-let lastHideAbove: boolean | undefined
-let lastSelectedLevel: string | null | undefined
-let lastLevelsRevealing: readonly string[] | undefined
+let lastLevelVisibility: string | undefined
 
 type AppearanceInputs = {
   shading: unknown
@@ -205,10 +208,7 @@ export function resetNodeBatchState() {
   knownNodeIds = null
   lastNodeChangeAtMs = 0
   batchingSuspended = false
-  lastLevelMode = undefined
-  lastHideAbove = undefined
-  lastSelectedLevel = undefined
-  lastLevelsRevealing = undefined
+  lastLevelVisibility = undefined
   lastAppearance.shading = undefined
   lastAppearance.textures = undefined
   lastAppearance.colorPreset = undefined
@@ -254,7 +254,7 @@ let visibilityNodes: unknown
 
 function updateBatchVisibility() {
   const viewer = useViewer.getState()
-  const nodes = useScene.getState().nodes
+  const nodes = liveFrameNodes()
   const family = xrayActive(viewer) ? viewer.xrayFamily : null
   if (family === visibilityFamily && (family === null || nodes === visibilityNodes)) return
   visibilityFamily = family
@@ -273,7 +273,7 @@ function updateBatchVisibility() {
 export function subscribeBatchInteractions(invalidate: () => void): () => void {
   // A gesture or release on a host moves what it carries too.
   const changed = (nodeId: string) => {
-    const nodes = useScene.getState().nodes
+    const nodes = liveFrameNodes()
     const ids = new Set<string>()
     if (batchableConfig(nodes[nodeId as AnyNodeId]) || store.has(nodeId)) ids.add(nodeId)
     addBatchableDescendants(nodeId, nodes, ids)
@@ -303,7 +303,7 @@ export function subscribeBatchInteractions(invalidate: () => void): () => void {
       invalidate()
     }
   })
-  const unsubscribeTransforms = useLiveTransforms.subscribe((state, previous) => {
+  const unsubscribeTransforms = useDrawnTransforms.subscribe((state, previous) => {
     for (const nodeId of state.transforms.keys()) {
       if (!previous.transforms.has(nodeId)) changed(nodeId)
     }
@@ -312,10 +312,24 @@ export function subscribeBatchInteractions(invalidate: () => void): () => void {
     }
   })
   // A live override on a host tints what it carries; its end may batch them again.
-  const unsubscribeOverrides = useLiveNodeOverrides.subscribe((state, previous) => {
+  const unsubscribeOverrides = useDrawnOverrides.subscribe((state, previous) => {
     if (state.overrides !== previous.overrides) invalidate()
   })
   const unsubscribePreviews = subscribeSlotPaintPreviews(changed)
+  const unsubscribeFollowerPreviews = subscribeLegacyIntentFollowerPreview((nodeId, active) => {
+    if (active) {
+      changed(nodeId)
+      return
+    }
+    const nodes = liveFrameNodes()
+    const ids = new Set<string>()
+    if (batchableConfig(nodes[nodeId as AnyNodeId]) || store.has(nodeId)) ids.add(nodeId)
+    addBatchableDescendants(nodeId, nodes, ids)
+    addCompositeAncestors(nodeId, nodes, ids)
+    if (ids.size === 0) return
+    for (const id of ids) staleNodes.add(id)
+    invalidate()
+  })
   const unsubscribeReleases = subscribeBatchReleases(changed)
   const unsubscribeRebuilds = subscribeNodeGeometryRebuilds(changed)
   const unsubscribeMaterials = registerMaterialCacheCleanup(() => {
@@ -328,6 +342,7 @@ export function subscribeBatchInteractions(invalidate: () => void): () => void {
     unsubscribeTransforms()
     unsubscribeOverrides()
     unsubscribePreviews()
+    unsubscribeFollowerPreviews()
     unsubscribeReleases()
     unsubscribeRebuilds()
     unsubscribeMaterials()
@@ -337,7 +352,7 @@ export function subscribeBatchInteractions(invalidate: () => void): () => void {
 export function captureChangedNodes() {
   const dirty = useScene.getState().dirtyNodes
   if (dirty.size === 0) return
-  const nodes = useScene.getState().nodes
+  const nodes = liveFrameNodes()
   for (const id of dirty) {
     const node = nodes[id]
     if (!node || observedDirtyNodes.get(id) === node) continue
@@ -371,7 +386,12 @@ export function runBatchFrame(
           !batchingSuspended &&
           (perfEmptyPending ||
             pendingSurfaceLevels.size > 0 ||
-            [...staleNodes].some((id) => !perfTinted.has(id) && !isSlotPaintPreviewActive(id))),
+            [...staleNodes].some(
+              (id) =>
+                !perfTinted.has(id) &&
+                !isSlotPaintPreviewActive(id) &&
+                !isLegacyIntentFollowerPreviewActive(id),
+            )),
       )
   }
 }
@@ -381,8 +401,9 @@ const settleWindow = createBatchSettleWindow(NODE_BATCH_SETTLE_MS)
 function batchSettleMs(): number {
   return settleWindow.delay(
     useViewer.getState().inputDragging ||
-      useLiveNodeOverrides.getState().overrides.size > 0 ||
-      useLiveTransforms.getState().transforms.size > 0,
+      useDrawnOverrides.getState().overrides.size > 0 ||
+      useDrawnTransforms.getState().transforms.size > 0 ||
+      hasActiveLegacyIntentFollowerPreview(),
   )
 }
 
@@ -406,7 +427,15 @@ function runBatchFrameImpl(
       settleMs,
     )
     if (PERF_OVERLAY_ENABLED) perfEmptyPending = emptyPending
-    if (!emptyPending && staleNodes.size === 0 && pendingSurfaceLevels.size === 0)
+    // A commit can precede its worker results. Keep its fast window until those
+    // producers drain too, even if no stale batch member has arrived yet.
+    if (
+      !emptyPending &&
+      staleNodes.size === 0 &&
+      pendingSurfaceLevels.size === 0 &&
+      getPendingWallRebuildCount() === 0 &&
+      useScene.getState().dirtyNodes.size === 0
+    )
       settleWindow.drained()
     if (emptyPending && !wakeRef.current) {
       wakeRef.current = setTimeout(() => {
@@ -423,9 +452,9 @@ function processBatchFrame(
   wakeRef: { current: ReturnType<typeof setTimeout> | null },
 ) {
   const nodeIds = getBatchableNodeIds()
-  const sceneNodes = useScene.getState().nodes
+  const sceneNodes = liveFrameNodes()
   const draggingLevels = new Set<string>()
-  for (const id of useLiveNodeOverrides.getState().overrides.keys()) {
+  for (const id of useDrawnOverrides.getState().overrides.keys()) {
     const node = sceneNodes[id as AnyNodeId]
     if (node?.type === 'wall' && node.parentId) draggingLevels.add(node.parentId)
   }
@@ -489,17 +518,9 @@ function processBatchFrame(
     for (const nodeId of deferredChecks) dirtyCheckNodes.add(nodeId)
   }
 
-  const viewer = useViewer.getState()
-  if (
-    lastLevelMode !== viewer.levelMode ||
-    lastHideAbove !== viewer.hideLevelsAboveSelection ||
-    lastSelectedLevel !== viewer.selection.levelId ||
-    lastLevelsRevealing !== viewer.levelsRevealing
-  ) {
-    lastLevelMode = viewer.levelMode
-    lastHideAbove = viewer.hideLevelsAboveSelection
-    lastSelectedLevel = viewer.selection.levelId
-    lastLevelsRevealing = viewer.levelsRevealing
+  const levelVisibility = levelVisibilityKey(sceneNodes, useViewer.getState())
+  if (lastLevelVisibility !== levelVisibility) {
+    lastLevelVisibility = levelVisibility
     // Shadow-only sources were rejected and dropped from the previous join wave.
     for (const nodeId of nodeIds) if (!store.has(nodeId)) staleNodes.add(nodeId)
     changed = true
@@ -526,7 +547,7 @@ function processBatchFrame(
   // A live override on a batched node — a collaborator's remote drag, a
   // programmatic move — has no local selection to tint it; the batch copy
   // would freeze at the join pose while the real meshes move.
-  const liveOverrides = useLiveNodeOverrides.getState().overrides
+  const liveOverrides = useDrawnOverrides.getState().overrides
   if (liveOverrides.size > 0) {
     const affected = new Set<string>()
     for (const nodeId of liveOverrides.keys()) {
@@ -598,10 +619,9 @@ function processBatchFrame(
   }
   knownNodeIds = nodeIds
 
-  // Isolation hides everything outside the focused subtree; batches hang off
-  // level roots and would go dark with them, leaving members drawn by nobody
-  // when a batched node is the focus. Stand down entirely, re-sew after.
-  const suspended = isIsolationActive()
+  // Exact isolation filters individual source meshes. Presets and ghost
+  // materials still need native geometry under their original hosts.
+  const suspended = isIsolationActive() && !canFilterIsolationBatches()
   if (suspended !== batchingSuspended) {
     batchingSuspended = suspended
     releaseAll()
@@ -639,7 +659,7 @@ function processBatchFrame(
   waveDebug.runs++
   waveDebug.stale = staleNodes.size
   waveDebug.nullCandidates = 0
-  const overrides = useLiveNodeOverrides.getState()
+  const overrides = useDrawnOverrides.getState()
   for (const nodeId of staleNodes) {
     if (store.has(nodeId)) continue
     const node = sceneNodes[nodeId as AnyNodeId]
@@ -666,11 +686,12 @@ function processBatchFrame(
           dirty.has(descId as AnyNodeId) ||
           isNodeRevealing(descId) ||
           overrides.get(descId) !== undefined ||
-          useLiveTransforms.getState().get(descId) !== undefined,
+          useDrawnTransforms.getState().get(descId) !== undefined,
       ) ||
       overrides.get(nodeId) !== undefined ||
-      useLiveTransforms.getState().get(nodeId) !== undefined ||
-      isSlotPaintPreviewActive(nodeId)
+      useDrawnTransforms.getState().get(nodeId) !== undefined ||
+      isSlotPaintPreviewActive(nodeId) ||
+      isLegacyIntentFollowerPreviewActive(nodeId)
     ) {
       deferred.add(nodeId)
       continue

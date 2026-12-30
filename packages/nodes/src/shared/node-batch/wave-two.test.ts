@@ -4,6 +4,7 @@ import {
   type AnyNodeId,
   type BatchableConfig,
   ChimneyNode,
+  elementBaseKind,
   LevelNode,
   nodeRegistry,
   RoofNode,
@@ -16,7 +17,17 @@ import {
 } from '@pascal-app/core'
 import { notifyNodeGeometryRebuilt, SCENE_LAYER, useViewer } from '@pascal-app/viewer'
 import { plainToGroupedGeometry } from '@pascal-app/viewer/geometry'
-import { BoxGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, type Object3D } from 'three'
+import {
+  BatchedMesh,
+  Box3,
+  BoxGeometry,
+  Group,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  type Object3D,
+  Vector3,
+} from 'three'
 import { roofPaint } from '../../roof/paint'
 import { buildPlainRoofGeometry } from '../../roof/plain-geometry'
 import { roofSegmentPaint } from '../../roof-segment/paint'
@@ -46,7 +57,12 @@ beforeEach(() => {
   restoreRegistry = nodeRegistry._snapshot()
   for (const kind of ['roof', 'roof-segment', 'stair', 'stair-segment']) {
     const batchable: BatchableConfig = { scope: 'level' }
-    nodeRegistry._register({ kind, schemaVersion: 1, capabilities: { batchable } } as never)
+    nodeRegistry._register({
+      kind,
+      elementBase: true,
+      schemaVersion: elementBaseKind(kind)!.version,
+      capabilities: { batchable },
+    } as never)
   }
   sceneRegistry.clear()
   useViewer.setState({
@@ -93,6 +109,8 @@ function seed(nodes: AnyNode[], objects: Array<Object3D | undefined>) {
     rootNodeIds: [nodes[0]!.id],
     dirtyNodes: new Set(),
   } as never)
+  // The objects supplied here are the completed meshes for the seeded model.
+  for (const node of nodes) useScene.getState().clearDirty(node.id)
   for (const [i, object] of objects.entries()) {
     if (!object) continue
     sceneRegistry.nodes.set(nodes[i]!.id, object)
@@ -128,6 +146,38 @@ test('a grouped source stays drawn when only some of its materials can batch', (
   store.disposeAll()
 })
 
+test('two of a shape that face opposite ways are each drawn their own way', () => {
+  const level = new Group()
+  const material = new MeshStandardMaterial()
+  disposables.push(material)
+  const store = new NodeBatchStore(() => level)
+  const chair = new BoxGeometry(0.5, 0.9, 0.1).translate(0.1, 0.45, 0.2)
+  const facing = [chair, chair.clone()]
+  for (const name of ['position', 'normal']) {
+    const { array } = facing[1]!.getAttribute(name)
+    for (let i = 0; i < array.length; i++) if (i % 3 !== 1) array[i]! *= -1
+  }
+  const entries = facing.map((geometry, i) => {
+    const mesh = new Mesh(geometry, material)
+    level.add(mesh)
+    const shadows = { castShadow: true, receiveShadow: true, matrixInLevel: new Matrix4() }
+    return { nodeId: `chair-${i}`, levelId: 'level', mesh, geometry, material, ...shadows }
+  })
+  store.join(
+    entries.map((entry) => ({ nodeId: entry.nodeId, levelId: 'level', entries: [entry] })),
+    2,
+  )
+  const batch = level.children.find((one): one is BatchedMesh => one instanceof BatchedMesh)!
+  const drawnAt = [0, 1].map((instance) => {
+    const box = new Box3()
+    batch.getBoundingBoxAt(batch.getGeometryIdAt(instance), box)
+    return box.getCenter(new Vector3()).toArray()
+  })
+  expect(drawnAt[0]![2]).toBeCloseTo(0.2)
+  expect(drawnAt[1]![2]).toBeCloseTo(-0.2)
+  store.disposeAll()
+})
+
 test('roof candidates exclude accessories under roof-elements, hidden stair segments and empty placeholders', () => {
   const level = LevelNode.parse({ id: 'level_d1' })
   const roof = RoofNode.parse({ id: 'roof_d1', parentId: level.id })
@@ -135,7 +185,9 @@ test('roof candidates exclude accessories under roof-elements, hidden stair segm
   const chimney = ChimneyNode.parse({ parentId: segment.id, roofSegmentId: segment.id })
   const empty = RoofNode.parse({ id: 'roof_empty', parentId: level.id })
   const stair = StairNode.parse({ id: 'stair_d2a', parentId: level.id })
-  const steps = [0, 1].map(() => StairSegmentNode.parse({ parentId: stair.id }))
+  const steps = [0, 1].map(() =>
+    StairSegmentNode.parse({ parentId: stair.id, containedIn: level.id }),
+  )
   segment.children = [chimney.id]
   roof.children = [segment.id]
   stair.children = steps.map((s) => s.id)
@@ -185,10 +237,14 @@ test('child selection, dirty children or accessories, paint previews and sibling
   const objects: Array<Object3D | undefined> = [levelRoot]
   const roofs = Array.from({ length: 3 }, (_, i) => {
     const roof = RoofNode.parse({ parentId: level.id })
-    const segment = RoofSegmentNode.parse({ parentId: roof.id, topMaterialPreset: '#999999' })
+    const segment = RoofSegmentNode.parse({
+      parentId: roof.id,
+      containedIn: roof.containedIn,
+      topMaterialPreset: '#999999',
+    })
     const skylight = SkylightNode.parse({ parentId: segment.id, roofSegmentId: segment.id })
     const stair = StairNode.parse({ id: `stair_d2b_${i}`, parentId: level.id })
-    const step = StairSegmentNode.parse({ parentId: stair.id })
+    const step = StairSegmentNode.parse({ parentId: stair.id, containedIn: level.id })
     segment.children = [skylight.id]
     roof.children = [segment.id]
     stair.children = [step.id]

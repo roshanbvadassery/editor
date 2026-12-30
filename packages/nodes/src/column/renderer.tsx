@@ -10,8 +10,8 @@ import {
   type ColumnSlotId,
   collectDescendants,
   createSceneApi,
-  useLiveNodeOverrides,
-  useLiveTransforms,
+  useDrawnOverrides,
+  useDrawnTransforms,
   useRegistry,
   useScene,
 } from '@pascal-app/core'
@@ -31,13 +31,13 @@ import {
 } from '@pascal-app/viewer'
 import { useEffect, useMemo, useRef } from 'react'
 import type { Group, Material } from 'three'
+import { PartOverlay } from '../shared/part-inspection'
 import { ScriptedOpeningModel } from '../shared/scripted-opening'
 import {
   useNotifyBatchOnChange,
   usePlainPartBuffer,
   usePlainSlotMaterials,
 } from '../shared/use-plain-geometry-render'
-import { ColumnInspectorOverlay } from './inspector-highlight'
 import { buildPlainColumnGeometry, columnMaterialSlots } from './plain-geometry'
 
 type SceneMaterials = ReturnType<typeof useScene.getState>['materials']
@@ -106,6 +106,7 @@ function columnShapeSignature(node: ColumnNode): string {
     children: _children,
     visible: _visible,
     position: _position,
+    planBinding: _planBinding,
     rotation: _rotation,
     metadata: _metadata,
     slots: _slots,
@@ -210,7 +211,7 @@ export const ColumnRenderer = ({ node: rawNode }: { node: ColumnNode }) => {
   // arrows update the mesh on every pointer move, with zustand only
   // hearing the commit on release. Subscribes narrowly to this node's
   // override entry; unrelated writes don't re-render.
-  const liveOverride = useLiveNodeOverrides((s) => s.overrides.get(rawNode.id))
+  const liveOverride = useDrawnOverrides((s) => s.overrides.get(rawNode.id))
   const node = useMemo<ColumnNode>(
     () => (liveOverride ? ({ ...rawNode, ...liveOverride } as ColumnNode) : rawNode),
     [rawNode, liveOverride],
@@ -218,7 +219,7 @@ export const ColumnRenderer = ({ node: rawNode }: { node: ColumnNode }) => {
   const scriptedColumn = Boolean(node.source)
   const modelData = useMemo(() => ({ scriptedColumn }), [scriptedColumn])
   const handlers = useNodeEvents(node, 'column')
-  const liveTransform = useLiveTransforms((state) => state.get(node.id))
+  const liveTransform = useDrawnTransforms((state) => state.get(node.id))
   const shading = useViewer((state) => state.shading)
   const textures = useViewer((state) => state.textures)
   const colorPreset = useViewer((state) => state.colorPreset)
@@ -271,7 +272,7 @@ export const ColumnRenderer = ({ node: rawNode }: { node: ColumnNode }) => {
       }
     }
     dirtySubtree()
-    return useLiveTransforms.subscribe((state, previous) => {
+    return useDrawnTransforms.subscribe((state, previous) => {
       if (state.transforms.get(node.id) !== previous.transforms.get(node.id)) dirtySubtree()
     })
   }, [node])
@@ -301,7 +302,7 @@ export const ColumnRenderer = ({ node: rawNode }: { node: ColumnNode }) => {
           <NodeRenderer key={id} nodeId={id as AnyNodeId} />
         ))}
       </group>
-      <ColumnInspectorOverlay
+      <PartOverlay
         body={bodyRef}
         node={node}
         nodeId={node.id}

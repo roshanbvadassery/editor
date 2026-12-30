@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'bun:test'
 import {
   DoorNode,
   getEffectiveNode,
@@ -9,18 +9,12 @@ import {
   WallNode,
   WindowNode,
 } from '@pascal-app/core'
-import {
-  clampToWall as clampDoorToWall,
-  wallLocalToWorld as doorWallLocalToWorld,
-} from '../door/door-math'
-import {
-  clampToWall as clampWindowToWall,
-  wallLocalToWorld as windowWallLocalToWorld,
-} from '../window/window-math'
+import { clampDoorToWall, clampWindowToWall, slidingStyleChange } from '@pascal-app/core/building'
+import { openingWorldPosition } from '../__tests__/opening-world-position'
 import { constrainCurtainOpening, curtainOpeningLimits } from './curtain-opening-limits'
 import { createOpeningPropertyPreview } from './opening-property-preview'
 import { openingPropertyPreviewHost } from './opening-property-preview-host'
-import { projectPlanPointToWallLocalX } from './wall-attach-target'
+import { resolveWallAttachmentAtPlanPoint } from './wall-attach-target'
 
 globalThis.requestAnimationFrame ??= (callback) => {
   callback(0)
@@ -35,7 +29,12 @@ afterEach(() => {
 })
 
 const wall = WallNode.parse({ start: [0, 0], end: [10, 0], height: 2.5, wallType: 'curtain' })
-const door = DoorNode.parse({ parentId: wall.id, position: [1.07, 1.05, 0] })
+const door = DoorNode.parse({
+  parentId: wall.id,
+  wallId: wall.id,
+  hostedBy: { hostId: wall.id, surfaceId: 'a', cutMode: 'through' },
+  position: [1.07, 1.05, 0],
+})
 const nodes = { [wall.id]: wall, [door.id]: door }
 
 test('door dimensions leave room for its surround and preserve its floor anchor', () => {
@@ -74,12 +73,21 @@ test('placement uses curved curtain arc length at the far perimeter', () => {
   expect(clampDoorToWall(curvedWall, 100, 1, 2).clampedX).toBeCloseTo(expectedX)
   expect(clampWindowToWall(curvedWall, 100, 1, 1, 1, curvedNodes).clampedX).toBeCloseTo(expectedX)
   const pointer = getWallCurveFrameAt(curvedWall, 0.75).point
-  expect(projectPlanPointToWallLocalX(curvedWall, [pointer.x, pointer.y])).toBeCloseTo(
+  expect(resolveWallAttachmentAtPlanPoint(curvedWall, [pointer.x, pointer.y])?.localX).toBeCloseTo(
     getWallCurveLength(curvedWall) * 0.75,
   )
   const localX = getWallCurveLength(curvedWall) * 0.75
-  expect(doorWallLocalToWorld(curvedWall, localX, 1, 2, 0.2)).toEqual([pointer.x, 3.2, pointer.y])
-  expect(windowWallLocalToWorld(curvedWall, localX, 1, 2, 0.2)).toEqual([pointer.x, 3.2, pointer.y])
+  const props = { parentId: curvedWall.id, position: [localX, 1, 0] }
+  expect(openingWorldPosition(curvedWall, DoorNode.parse(props), 2, 0.2)).toEqual([
+    pointer.x,
+    3.2,
+    pointer.y,
+  ])
+  expect(openingWorldPosition(curvedWall, WindowNode.parse(props), 2, 0.2)).toEqual([
+    pointer.x,
+    3.2,
+    pointer.y,
+  ])
 })
 
 test('non-curtain hosts retain their existing sizing policy', () => {
@@ -132,7 +140,8 @@ test('editing an opening inside the perimeter moves it back into a legal positio
     position: [0, 1.05, 0],
     width: 0.9,
   })
-  useScene.setState({ nodes: { ...nodes, [flushDoor.id]: flushDoor }, dirtyNodes: new Set() })
+  // This predates span validation. Editing must still bring it back inside.
+  useScene.getState().setScene({ ...nodes, [flushDoor.id]: flushDoor }, [wall.id])
   const preview = createOpeningPropertyPreview<DoorNode>(flushDoor.id, openingPropertyPreviewHost)
   preview.preview({ width: 1 })
   expect(getEffectiveNode(flushDoor)).toMatchObject({ position: [0.55, 1.05, 0], width: 1 })
@@ -189,3 +198,76 @@ for (const wallType of ['standard', 'curtain'] as const) {
     expect(saved.position[1]).toBeCloseTo(1.05)
   })
 }
+
+describe('a door edit the wall is too low for is not written', () => {
+  // A 6 m standard wall of the given height, with the door on it.
+  const on = (height: number, fields: Partial<DoorNode>) => {
+    const host = WallNode.parse({ start: [0, 0], end: [6, 0], height, wallType: 'standard' })
+    const opening = DoorNode.parse({
+      parentId: host.id,
+      wallId: host.id,
+      position: [3, 1.05, 0],
+      ...fields,
+    })
+    return { opening, nodes: { [host.id]: host, [opening.id]: opening } }
+  }
+
+  test('choosing the automatic layout on a sliding door adds a box the wall has no room for', () => {
+    // 2.1 m leaves under the 0.15 m box the automatic preset puts in the reveal: 2.25 m.
+    const sliding = { doorType: 'sliding', slidingStyle: 'patio', width: 1.6, height: 2.1 } as const
+    const low = on(2.2, sliding)
+    const patch = slidingStyleChange(low.opening, 'single')
+    expect(patch.operator).toBe('exposed')
+    expect(constrainCurtainOpening(low.opening, patch, low.nodes)).toEqual({})
+    const tall = on(2.3, sliding)
+    expect(constrainCurtainOpening(tall.opening, patch, tall.nodes)).toEqual(patch)
+  })
+
+  test('raising a box on the wall face past the wall top', () => {
+    // 2.1 m leaves under a box on the face, lapping no head: 2.3 m with a 0.2 m box.
+    const { opening, nodes } = on(2.4, {
+      doorType: 'sliding',
+      slidingStyle: 'single',
+      leafCount: 1,
+      width: 1,
+      height: 2.1,
+      operator: 'exposed',
+      operatorHeight: 0.2,
+      mounting: 'face',
+      mountingOverlap: 0,
+    })
+    expect(constrainCurtainOpening(opening, { operatorHeight: 0.4 }, nodes)).toEqual({})
+    expect(constrainCurtainOpening(opening, { operatorHeight: 0.3 }, nodes)).toEqual({
+      operatorHeight: 0.3,
+    })
+  })
+
+  test('lapping the head further on the wall face, with no box: leaves and rail past the top', () => {
+    // 2.35 m leaves lapping the head by 0.15 m reach 2.50 m with their rail on a 2.40 m wall.
+    for (const operator of ['hidden', 'flush', undefined] as const) {
+      const fields = {
+        doorType: 'sliding',
+        slidingStyle: 'single',
+        leafCount: 1,
+        width: 1,
+        height: 2.35,
+        ...(operator ? { operator } : {}),
+      } as const
+      const { opening, nodes } = on(2.4, { ...fields, mounting: 'face', mountingOverlap: 0 })
+      expect(constrainCurtainOpening(opening, { mountingOverlap: 0.15 }, nodes)).toEqual({})
+      expect(constrainCurtainOpening(opening, { mountingOverlap: 0.02 }, nodes)).toEqual({
+        mountingOverlap: 0.02,
+      })
+      // Choosing the face for a door in the reveal is checked too.
+      const reveal = on(2.4, { ...fields, mountingOverlap: 0.15 })
+      expect(constrainCurtainOpening(reveal.opening, { mounting: 'face' }, reveal.nodes)).toEqual(
+        {},
+      )
+    }
+  })
+
+  test('a door with no operator box keeps today’s edits, taller than its wall or not', () => {
+    const { opening, nodes } = on(2.4, { width: 0.9, height: 2.1 })
+    expect(constrainCurtainOpening(opening, { height: 3 }, nodes)).toEqual({ height: 3 })
+  })
+})

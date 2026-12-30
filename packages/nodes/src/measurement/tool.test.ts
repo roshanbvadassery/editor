@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { sceneRegistry, useScene } from '@pascal-app/core'
+import { SlabNode, sceneRegistry, useScene } from '@pascal-app/core'
+import { measurementVertexSnapAnchors } from '@pascal-app/editor'
 import {
   BoxGeometry,
   DoubleSide,
@@ -12,27 +13,26 @@ import {
   PlaneGeometry,
   Quaternion,
   Raycaster,
-  Vector2,
   Vector3,
 } from 'three'
 import {
-  buildMeasurementDraftLinePositions,
   castVisibleMeasurementSurface,
-  closestMeasurementExtrusionHeight,
-  collectMeasurementAxisSurfaceIntersections,
   collectMeasurementSurfaceRoots,
+  createMeasurementSurfaceQuerySession,
   isMeasurementSurfaceMaterialVisible,
   localNormalToPreviewFrame,
   measurementIntersectionWorldNormal,
-  measurementPolygonSurfacePreference,
-  measurementVertexSnapAnchors,
-  parseMeasurementExtrusionHeight,
   projectMeasurementPointToAxes,
   projectMeasurementPointToPlanarAxes,
-  resolveSurfacePoint,
   selectAxisCandidateForSurfaceVerification,
   selectClosestMeasurementVertexIndex,
   selectClosestVerifiedAxisProjection,
+} from './surface-query'
+import {
+  buildMeasurementDraftLinePositions,
+  closestMeasurementExtrusionHeight,
+  measurementPolygonSurfacePreference,
+  parseMeasurementExtrusionHeight,
 } from './tool'
 
 afterEach(() => {
@@ -55,7 +55,9 @@ function createRegisteredMeasurementSurface() {
   scene.updateMatrixWorld(true)
 
   sceneRegistry.nodes.set('wall_surface', surface)
-  useScene.setState({ nodes: { wall_surface: { type: 'wall' } } } as never)
+  useScene.setState({
+    nodes: { wall_surface: { id: 'wall_surface', type: 'wall', containedIn: null } },
+  } as never)
 
   const center = surface.localToWorld(new Vector3())
   const worldNormal = new Vector3(0, 0, 1).applyQuaternion(
@@ -176,16 +178,15 @@ describe('measurement surface visibility', () => {
   test('resolves a registered rendered surface into the active level frame', () => {
     const { camera, canvas, cleanup, event, level, scene } = createRegisteredMeasurementSurface()
 
-    const resolved = resolveSurfacePoint(
+    const resolved = createMeasurementSurfaceQuerySession(scene).resolvePointer({
       event,
       camera,
       canvas,
-      new Raycaster(),
-      new Vector2(),
-      scene,
-      level,
-      null,
-    )
+      levelObject: level,
+      anchorOrAnchors: null,
+      applyMagneticSnap: true,
+      showAlignmentGuides: true,
+    })
 
     expect(resolved?.hit.targetNodeId).toBe('wall_surface')
     expect(resolved?.hit.point[0]).toBeCloseTo(1)
@@ -200,16 +201,15 @@ describe('measurement surface visibility', () => {
   test('recasts a nearby axis projection onto the registered surface', () => {
     const { camera, canvas, cleanup, event, level, scene } = createRegisteredMeasurementSurface()
 
-    const resolved = resolveSurfacePoint(
+    const resolved = createMeasurementSurfaceQuerySession(scene).resolvePointer({
       event,
       camera,
       canvas,
-      new Raycaster(),
-      new Vector2(),
-      scene,
-      level,
-      [0.9, 1.9, 0],
-    )
+      levelObject: level,
+      anchorOrAnchors: [0.9, 1.9, 0],
+      applyMagneticSnap: true,
+      showAlignmentGuides: true,
+    })
 
     expect(resolved?.hit.targetNodeId).toBe('wall_surface')
     expect(resolved?.guide?.snapped).toBe(true)
@@ -228,7 +228,9 @@ describe('measurement surface visibility', () => {
     scene.add(level)
     scene.updateMatrixWorld(true)
     sceneRegistry.nodes.set('slab_surface', surface)
-    useScene.setState({ nodes: { slab_surface: { type: 'slab' } } } as never)
+    useScene.setState({
+      nodes: { slab_surface: SlabNode.parse({ id: 'slab_surface', polygon: [] }) },
+    } as never)
 
     const camera = new PerspectiveCamera(50, 1, 0.1, 100)
     camera.position.set(0, 10, 0)
@@ -236,20 +238,18 @@ describe('measurement surface visibility', () => {
     camera.lookAt(0, 0, 0)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld(true)
-    const resolved = resolveSurfacePoint(
-      { clientX: 100, clientY: 100 } as PointerEvent,
+    const resolved = createMeasurementSurfaceQuerySession(scene).resolvePointer({
+      event: { clientX: 100, clientY: 100 } as PointerEvent,
       camera,
-      {
+      canvas: {
         getBoundingClientRect: () => ({ height: 200, left: 0, top: 0, width: 200 }),
       } as unknown as HTMLCanvasElement,
-      new Raycaster(),
-      new Vector2(),
-      scene,
-      level,
-      null,
-      null,
-      [{ nodeId: 'wall_1', kind: 'corner', x: 2, z: 0.1 }],
-    )
+      levelObject: level,
+      anchorOrAnchors: null,
+      planarProximityAnchors: [{ nodeId: 'wall_1', kind: 'corner', x: 2, z: 0.1 }],
+      applyMagneticSnap: true,
+      showAlignmentGuides: true,
+    })
 
     expect(resolved?.guide).toMatchObject({ axis: 'x', proximity: true, snapped: true })
     expect(resolved?.hit.point).toEqual(resolved?.guide?.to)
@@ -275,17 +275,20 @@ describe('measurement surface visibility', () => {
     scene.add(level)
     scene.updateMatrixWorld(true)
     surfaces.forEach((surface, index) => {
-      sceneRegistry.nodes.set(`surface_${index}`, surface)
+      sceneRegistry.nodes.set(`element_${index}`, surface)
     })
     useScene.setState({
       nodes: {
-        surface_0: { type: 'wall' },
-        surface_1: { type: 'ceiling' },
-        surface_2: { type: 'wall' },
+        element_0: { id: 'element_0', type: 'wall', containedIn: null },
+        element_1: { type: 'ceiling' },
+        element_2: { id: 'element_2', type: 'wall', containedIn: null },
       },
     } as never)
 
-    const intersections = collectMeasurementAxisSurfaceIntersections(scene, level, [0, 0, 0])
+    const intersections = createMeasurementSurfaceQuerySession(scene).collectAxisIntersections({
+      levelObject: level,
+      anchor: [0, 0, 0],
+    })
 
     const x = intersections.find(({ axis }) => axis === 'x')?.point
     const y = intersections.find(({ axis }) => axis === 'y')?.point

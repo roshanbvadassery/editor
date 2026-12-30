@@ -3,7 +3,8 @@
 import {
   type BeamNode,
   beamTopElevation,
-  useLiveNodeOverrides,
+  useDrawnOverrides,
+  useDrawnTransforms,
   useRegistry,
   useSceneNodeSelector,
 } from '@pascal-app/core'
@@ -36,7 +37,8 @@ export function useBeamMaterial(material: BeamNode['material']): Material {
 export default function BeamRenderer({ node: stored }: { node: BeamNode }) {
   const ref = useRef<Group>(null!)
   useRegistry(stored.id, 'beam', ref)
-  const live = useLiveNodeOverrides((state) => state.overrides.get(stored.id))
+  const transform = useDrawnTransforms((s) => s.get(stored.id))
+  const live = useDrawnOverrides((state) => state.overrides.get(stored.id))
   const node = useMemo(() => (live ? ({ ...stored, ...live } as BeamNode) : stored), [stored, live])
   const handlers = useNodeEvents(node, 'beam')
   const top = useSceneNodeSelector((nodes) => beamTopElevation(nodes, node))
@@ -67,7 +69,7 @@ export default function BeamRenderer({ node: stored }: { node: BeamNode }) {
   useNotifyBatchOnChange(stored.id, Boolean(placed && geometry), [geometry, material, placedKey])
 
   return (
-    <group ref={ref} visible={node.visible}>
+    <group ref={ref} visible={node.visible} position={transform?.position ?? [0, 0, 0]}>
       {placed && geometry && (
         <mesh
           castShadow

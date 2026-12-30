@@ -2,10 +2,11 @@ import {
   type AnyNode,
   type AnyNodeId,
   isCutterName,
+  isNativeWall,
   itemClipRegistry,
   sceneRegistry,
-  useLiveNodeOverrides,
-  useLiveTransforms,
+  useDrawnOverrides,
+  useDrawnTransforms,
 } from '@pascal-app/core'
 import {
   registerSceneCheck,
@@ -246,8 +247,8 @@ export function wallObjectRenderedObservations(
   drawn?: DrawnNode,
 ): WallObjectObservation[] {
   if (!drawn) return []
-  const overrides = useLiveNodeOverrides.getState()
-  const transforms = useLiveTransforms.getState()
+  const overrides = useDrawnOverrides.getState()
+  const transforms = useDrawnTransforms.getState()
   const failures = useViewer.getState().itemLoadFailures
   const registeredRoots = new Set(sceneRegistry.nodes.values())
   const matrices = new Map<Object3D, Matrix4>()
@@ -266,7 +267,7 @@ export function wallObjectRenderedObservations(
     )
       continue
     const host = item.parentId ? nodes[item.parentId] : undefined
-    if (host?.type !== 'wall' || host.visible === false || host.curveOffset) continue
+    if (!isNativeWall(host) || host.visible === false || host.curveOffset) continue
     if (
       overrides.get(item.id as AnyNodeId) ||
       overrides.get(host.id as AnyNodeId) ||

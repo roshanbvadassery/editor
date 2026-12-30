@@ -1,15 +1,20 @@
-import { expect, test } from 'bun:test'
+import { expect, spyOn, test } from 'bun:test'
+import { familyVersionFields } from '../ingress/family-versions'
+import { validateElementGraphChanges } from '../registry/validate-relations'
+import * as queries from '../runtime/node-queries'
 import { nodeQueryOrder, queryNodes } from '../runtime/node-queries'
 import { changedNodeKeys } from '../runtime/record-edits'
 import { WallNode } from '../schema'
+import { ElementNode, ElementTypeNode } from '../schema/nodes/element'
 import type { AnyNode, AnyNodeId } from '../schema/types'
 import type { SceneSnapshot } from '../store/history-control'
 import { wallAdjacencyCandidates } from '../systems/wall/wall-adjacency-index'
-import { HistoryView } from './history-view'
+import { HistoryView, materializeNodes } from './history-view'
 
 const node = (id: string, parentId: string | null = null) =>
   ({ id, parentId, type: 'item', object: 'node' }) as AnyNode
 const snapshot = (nodes: Record<string, AnyNode>): SceneSnapshot => ({
+  ...familyVersionFields(),
   nodes,
   rootNodeIds: [],
   collections: {},
@@ -67,6 +72,7 @@ test('retained parent, kind-parent and wall-cell queries build baseline indexes 
     },
   })
   const base = HistoryView.fromSnapshot(snapshot(nodes), () => enumerations++)
+  const seededScans = scans
   const retained = base.view().nodes
   for (const wall of walls) {
     expect(queryNodes(retained, { parentId: wall.parentId })).toEqual([wall])
@@ -81,5 +87,93 @@ test('retained parent, kind-parent and wall-cell queries build baseline indexes 
   expect(queryNodes(retained, { parentId: walls[0]!.parentId })).toEqual([walls[0]!])
   expect([...changedNodeKeys(retained, removed)]).toEqual([walls[0]!.id])
   expect(enumerations).toBe(0)
-  expect(scans).toBeLessThanOrEqual(2)
+  expect(scans).toBe(seededScans)
+})
+
+test('deleting an in-use type checks retained dependents without listing all elements', () => {
+  const type = ElementTypeNode.parse({
+    id: 'element-type_used',
+    bimClass: 'column',
+    shapeSource: { kind: 'none' },
+  })
+  const element = ElementNode.parse({
+    id: 'element_user',
+    bimClass: 'building-element-proxy',
+    typeId: type.id,
+    containedIn: null,
+  })
+  const base = HistoryView.fromSnapshot(snapshot({ [type.id]: type, [element.id]: element }))
+  const before = base.view().nodes
+  const next = base.set(`nodes:${type.id}`, undefined).view().nodes
+  const queriesSpy = spyOn(queries, 'queryNodes')
+  try {
+    expect(() => validateElementGraphChanges(before, next, [type.id])).toThrow(
+      'Missing element type',
+    )
+    expect(queriesSpy).not.toHaveBeenCalled()
+    const removed = base
+      .set(`nodes:${element.id}`, undefined)
+      .set(`nodes:${type.id}`, undefined)
+      .view().nodes
+    expect(() => validateElementGraphChanges(before, removed, [type.id, element.id])).not.toThrow()
+  } finally {
+    queriesSpy.mockRestore()
+  }
+})
+
+test('a dictionary read after any edit, undo or load packet lists the scene in order', () => {
+  const named = (id: string, name: string) => ({ ...node(id), name }) as AnyNode
+  const nodes = Object.fromEntries(
+    Array.from({ length: 40 }, (_, i) => [`item_${i}`, named(`item_${i}`, 'saved')]),
+  )
+  const base = HistoryView.fromSnapshot(snapshot(nodes))
+  let seed = 7
+  const pick = (limit: number) => {
+    seed = (seed * 16807) % 2147483647
+    return seed % limit
+  }
+  const versions = [{ view: base, expected: Object.entries(nodes) }]
+  for (let step = 0; step < 300; step++) {
+    // Every version stays readable: an undo starts from an earlier one.
+    const from = versions[pick(4) ? versions.length - 1 : pick(versions.length)]!
+    const id = `item_${pick(60)}`
+    const at = from.expected.findIndex(([key]) => key === id)
+    const removes = at >= 0 && pick(3) === 0
+    // Half of the writes put back the saved object itself, as an undo does.
+    const saved = pick(2) ? nodes[id] : undefined
+    const value = removes ? undefined : (saved ?? named(id, `step ${step}`))
+    const expected = [...from.expected]
+    if (removes) expected.splice(at, 1)
+    else if (at >= 0) expected[at] = [id, value!]
+    else expected.push([id, value!])
+    const view = from.view.set(`nodes:${id}`, value)
+    versions.push({ view, expected })
+    if (pick(2)) continue
+    expect(Object.entries(materializeNodes(view.view().nodes))).toEqual(expected)
+    expect(Object.keys(view.view().nodes)).toEqual(expected.map(([key]) => key))
+  }
+  const packet = base.set('nodes:item_early', node('item_early', 'packet'), -100)
+  expect(Object.keys(materializeNodes(packet.view().nodes))[0]).toBe('item_early')
+})
+
+test('versions kept for undo do not keep the dictionaries made to read them', async () => {
+  const nodes = Object.fromEntries(
+    Array.from({ length: 50 }, (_, i) => [`item_${i}`, node(`item_${i}`)]),
+  )
+  let version = HistoryView.fromSnapshot(snapshot(nodes))
+  const retained: SceneSnapshot[] = []
+  const dictionaries: WeakRef<object>[] = []
+  for (let step = 0; step < 30; step++) {
+    version = version.set('nodes:item_3', { ...node('item_3'), name: `${step}` } as AnyNode)
+    const view = version.view()
+    retained.push(view)
+    expect(Object.keys(view.nodes)).toHaveLength(50)
+    // The same version is the same dictionary while somebody holds it.
+    expect(materializeNodes(view.nodes)).toBe(materializeNodes(view.nodes))
+    dictionaries.push(new WeakRef(materializeNodes(view.nodes)))
+  }
+  await new Promise((resolve) => setTimeout(resolve))
+  Bun.gc(true)
+  expect(dictionaries.filter((each) => each.deref()).length).toBeLessThan(10)
+  expect(materializeNodes(retained[0]!.nodes).item_3).toMatchObject({ name: '0' })
 })

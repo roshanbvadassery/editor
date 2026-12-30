@@ -6,8 +6,7 @@ import {
   type DormerNode,
   type DormerWallFace,
   getDormerWallFaceFrame,
-  type RoofSegmentNode,
-  useLiveNodeOverrides,
+  useDrawnOverrides,
   useRegistry,
   useScene,
   type WindowNode,
@@ -23,6 +22,7 @@ import {
   usePlainGroupedBuffer,
   usePlainSlotMaterials,
 } from '../shared/use-plain-geometry-render'
+import { useRoofSeat } from '../shared/use-roof-seat'
 import { DORMER_GABLE_MATERIAL_INDEX } from './csg-geometry'
 import {
   buildPlainDormerGeometry,
@@ -30,17 +30,17 @@ import {
   dormerSegmentLocalPose,
 } from './plain-geometry'
 
+/** What a handle drags, for which the dormer is built again at each step. */
+const RESIZED = ['width', 'depth', 'height', 'roofHeight', 'wallSkirtHeight', 'position']
+
 const DormerRenderer = ({ node: storeNode }: { node: DormerNode }) => {
   const ref = useRef<THREE.Group>(null!)
   useRegistry(storeNode.id, 'dormer', ref)
   const handlers = useNodeEvents(storeNode, 'dormer')
 
-  const liveOverrides = useLiveNodeOverrides((state) => state.get(storeNode.id as AnyNodeId))
-  const isLiveDrag = !!liveOverrides && Object.keys(liveOverrides).length > 0
-  const node = useMemo(
-    () => (liveOverrides ? ({ ...storeNode, ...liveOverrides } as DormerNode) : storeNode),
-    [storeNode, liveOverrides],
-  )
+  const liveOverrides = useDrawnOverrides((state) => state.get(storeNode.id as AnyNodeId))
+  const isLiveDrag = RESIZED.some((field) => liveOverrides && field in liveOverrides)
+  const [node, segment] = useRoofSeat(storeNode)
 
   const childNodes = useScene(
     useShallow((state) =>
@@ -57,7 +57,7 @@ const DormerRenderer = ({ node: storeNode }: { node: DormerNode }) => {
     () => hostedWindowNodes.map((window) => window.id),
     [hostedWindowNodes],
   )
-  const liveWindowOverrides = useLiveNodeOverrides(
+  const liveWindowOverrides = useDrawnOverrides(
     useShallow((state) => hostedWindowIds.map((windowId) => state.overrides.get(windowId))),
   )
   const hostedWindows = useMemo(
@@ -69,26 +69,6 @@ const DormerRenderer = ({ node: storeNode }: { node: DormerNode }) => {
     [hostedWindowNodes, liveWindowOverrides],
   )
   const hasLiveWindowPreview = liveWindowOverrides.some((override) => override !== undefined)
-
-  const segmentStore = useScene((state) =>
-    node.roofSegmentId
-      ? (state.nodes[node.roofSegmentId as AnyNodeId] as RoofSegmentNode | undefined)
-      : undefined,
-  )
-  const segmentOverrides = useLiveNodeOverrides((s) =>
-    node.roofSegmentId
-      ? (s.get(node.roofSegmentId as AnyNodeId) as Partial<RoofSegmentNode> | undefined)
-      : undefined,
-  )
-  const segment = useMemo<RoofSegmentNode | undefined>(
-    () =>
-      segmentStore
-        ? segmentOverrides
-          ? ({ ...segmentStore, ...segmentOverrides } as RoofSegmentNode)
-          : segmentStore
-        : undefined,
-    [segmentStore, segmentOverrides],
-  )
 
   const shading = useViewer((s) => s.shading)
   const textures = useViewer((s) => s.textures)

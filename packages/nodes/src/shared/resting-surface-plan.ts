@@ -3,8 +3,8 @@ import {
   type AnyNodeDefinition,
   type AnyNodeId,
   collectSubtree,
-  getEffectiveNode,
-  useLiveTransforms,
+  getDrawnNode,
+  useDrawnTransforms,
 } from '@pascal-app/core'
 import { type LevelFrameOptions, nodeLevelFrame } from '@pascal-app/core/procedural-items'
 
@@ -40,10 +40,10 @@ export function restingNodePlanFrame(
     visited.add(id)
     const parent = resolve(id as AnyNodeId)
     if (!parent) break
-    const effective = getEffectiveNode(parent)
-    const live = useLiveTransforms.getState().get(parent.id)
+    const effective = getDrawnNode(parent)
+    const live = useDrawnTransforms.getState().get(parent.id)
     nodes[id] =
-      live && parent.type !== 'item' && parent.type !== 'level'
+      live && (live.hostLocal || (parent.type !== 'item' && parent.type !== 'level'))
         ? ({
             ...effective,
             position: live.position,

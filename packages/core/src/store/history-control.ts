@@ -1,4 +1,6 @@
+import { materializeNodes } from '../document/history-view'
 import type { DocumentPatch } from '../document/types'
+import type { SceneVersionFields } from '../ingress/normalize-scene'
 import type { Collection, CollectionId } from '../schema/collections'
 import type { SceneMaterial, SceneMaterialId } from '../schema/scene-material'
 import type { AnyNode, AnyNodeId } from '../schema/types'
@@ -85,7 +87,7 @@ export function runAsRemoteSceneChange<T>(run: () => T): T {
   }
 }
 
-export type SceneSnapshot = {
+export type SceneSnapshot = SceneVersionFields & {
   nodes: Record<AnyNodeId, AnyNode>
   rootNodeIds: AnyNodeId[]
   collections: Record<CollectionId, Collection>
@@ -104,6 +106,7 @@ export type SceneCommitOrigin = 'local' | 'load' | 'host'
 export type SceneCommitAuthor = 'agent'
 
 export type SceneCommit = {
+  replay?: 'undo' | 'redo'
   patch: DocumentPatch
   inverse: DocumentPatch
   origin: SceneCommitOrigin
@@ -209,6 +212,8 @@ function areSemanticValuesEqual(left: unknown, right: unknown): boolean {
 
 export function areSceneSnapshotsEqual(left: SceneSnapshot, right: SceneSnapshot): boolean {
   return (
+    areSemanticValuesEqual(left.familyVersions, right.familyVersions) &&
+    areSemanticValuesEqual(left.quarantine, right.quarantine) &&
     areSemanticValuesEqual(left.nodes, right.nodes) &&
     areSemanticValuesEqual(left.rootNodeIds, right.rootNodeIds) &&
     areSemanticValuesEqual(left.collections, right.collections) &&
@@ -318,6 +323,8 @@ export function sceneSnapshotBoundary(source: SceneSnapshot): SceneSnapshot {
     'materials',
     'installedPlugins',
     'hasExplicitPluginInstallState',
+    'familyVersions',
+    'quarantine',
   ] as const) {
     Object.defineProperty(snapshot, key, {
       enumerable: true,
@@ -325,6 +332,9 @@ export function sceneSnapshotBoundary(source: SceneSnapshot): SceneSnapshot {
         const value = source[key]
         if (key !== 'nodes' && key !== 'collections' && key !== 'materials') return value
         const record = value as object
+        // The scene's own dictionary of that version, when it has one: every reader shares it.
+        const shared = key === 'nodes' ? materializeNodes(record as SceneSnapshot['nodes']) : record
+        if (shared !== record) return shared
         let plain = snapshotRecords.get(record)
         if (!plain) {
           plain = { ...record }
@@ -357,6 +367,19 @@ function emitSceneCommit(control: HistoryControlState, authored: SceneCommit): v
 
 type SceneCommitInput = Omit<SceneCommit, 'patch' | 'inverse'> &
   Partial<Pick<SceneCommit, 'patch' | 'inverse'>>
+export function mergeAuthoredWrites(
+  left: DocumentPatch['authored'],
+  right: DocumentPatch['authored'],
+): DocumentPatch['authored'] {
+  if (!left || !right) return undefined
+  const merged = new Map(left)
+  for (const [id, fields] of right) {
+    const previous = merged.get(id)
+    merged.set(id, previous ? new Set([...previous, ...fields]) : fields)
+  }
+  return merged
+}
+
 export function discardSceneDerivedWrites(): void {
   current().derivedWrites.clear()
 }
@@ -391,11 +414,14 @@ export function notifySceneCommit(commit: SceneCommitInput): void {
     if (pending) {
       const pendingAuthor = pending.author ?? contextualCommit.author
       control.pendingCommit = {
-        patch: snapshotPatch(
-          pending.before,
-          contextualCommit.current,
-          mergedNodeIds(pending.changedNodeIds, contextualCommit.changedNodeIds),
-        ),
+        patch: {
+          authored: mergeAuthoredWrites(pending.patch.authored, patch.authored),
+          ...snapshotPatch(
+            pending.before,
+            contextualCommit.current,
+            mergedNodeIds(pending.changedNodeIds, contextualCommit.changedNodeIds),
+          ),
+        },
         inverse: snapshotPatch(
           contextualCommit.current,
           pending.before,
@@ -419,6 +445,14 @@ export function notifySceneCommit(commit: SceneCommitInput): void {
 function pendingSceneCommitIsNoOp(control: HistoryControlState): boolean {
   const pending = control.pendingCommit
   return Boolean(pending && patchIsEmpty(pending.patch))
+}
+
+/** Hold publication while a batch defers its structure pass. History still
+ * records the gesture and the reconciler can amend it before publication. */
+export function deferSceneCommits() {
+  const control = current()
+  control.commitTransactionDepth++
+  return () => endSceneCommitTransaction(control)
 }
 
 function endSceneCommitTransaction(control: HistoryControlState): void {

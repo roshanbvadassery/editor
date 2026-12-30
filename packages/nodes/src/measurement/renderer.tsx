@@ -15,7 +15,7 @@ import {
   measurementNormal,
   measurementPerimeter,
   measurementPrismVolume,
-  useLiveNodeOverrides,
+  useDrawnOverrides,
   useRegistry,
   useScene,
   useSceneNodeSelector,
@@ -36,15 +36,13 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   type Group,
-  MathUtils,
   type Object3D,
-  type OrthographicCamera,
-  type PerspectiveCamera,
   Quaternion,
   Vector3,
 } from 'three'
 import { LineBasicNodeMaterial, MeshBasicNodeMaterial } from 'three/webgpu'
 import { useShallow } from 'zustand/react/shallow'
+import { useScreenSizedGroup } from '../shared/screen-size'
 import {
   measurementDependencyIds,
   type ResolvedMeasurementPayload,
@@ -101,8 +99,6 @@ function SurfaceContactMarker({
   point: MeasurementPoint
 }) {
   const ref = useRef<Group>(null)
-  const worldPosition = useMemo(() => new Vector3(), [])
-  const cameraSpacePosition = useMemo(() => new Vector3(), [])
   const rotation = useMemo(() => {
     const resolvedNormal = new Vector3(...normal)
     if (resolvedNormal.lengthSq() <= 1e-12) resolvedNormal.copy(MARKER_PLANE_NORMAL)
@@ -142,27 +138,7 @@ function SurfaceContactMarker({
     [materials],
   )
 
-  useFrame(({ camera, size }) => {
-    const group = ref.current
-    if (!group) return
-    group.getWorldPosition(worldPosition)
-    let worldUnitsPerPixel = 0.01
-    if ((camera as PerspectiveCamera).isPerspectiveCamera) {
-      const perspective = camera as PerspectiveCamera
-      const depth = Math.abs(
-        cameraSpacePosition.copy(worldPosition).applyMatrix4(perspective.matrixWorldInverse).z,
-      )
-      worldUnitsPerPixel =
-        (2 * depth * Math.tan(MathUtils.degToRad(perspective.getEffectiveFOV() * 0.5))) /
-        Math.max(size.height, 1)
-    } else if ((camera as OrthographicCamera).isOrthographicCamera) {
-      const orthographic = camera as OrthographicCamera
-      worldUnitsPerPixel =
-        (orthographic.top - orthographic.bottom) / Math.max(orthographic.zoom * size.height, 1)
-    }
-    const scale = worldUnitsPerPixel * 7
-    if (Number.isFinite(scale)) group.scale.setScalar(MathUtils.clamp(scale, 0.002, 0.24))
-  })
+  useScreenSizedGroup(ref, 7, 0.002, 0.24)
 
   return (
     <group position={point} quaternion={rotation} ref={ref}>
@@ -338,7 +314,7 @@ export const MeasurementRenderer = ({ node }: { node: MeasurementNode }) => {
     (state) =>
       state.hoveredId === node.id || state.selection.selectedIds.some((id) => id === node.id),
   )
-  const ownOverride = useLiveNodeOverrides((state) => state.overrides.get(node.id)) as
+  const ownOverride = useDrawnOverrides((state) => state.overrides.get(node.id)) as
     | Partial<MeasurementNode>
     | undefined
   const effectiveNode = useMemo(
@@ -350,13 +326,13 @@ export const MeasurementRenderer = ({ node }: { node: MeasurementNode }) => {
     (id) => useScene.getState().nodes[id],
   )
   useSceneNodeSelector(useShallow((nodes) => dependencyIds.map((id) => nodes[id])))
-  useLiveNodeOverrides(useShallow((state) => dependencyIds.map((id) => state.overrides.get(id))))
+  useDrawnOverrides(useShallow((state) => dependencyIds.map((id) => state.overrides.get(id))))
   const resolved = resolveMeasurementNode(
     effectiveNode,
     (id) => {
       const referencedNode = useScene.getState().nodes[id]
       if (!referencedNode) return undefined
-      const liveOverride = useLiveNodeOverrides.getState().overrides.get(id)
+      const liveOverride = useDrawnOverrides.getState().overrides.get(id)
       return liveOverride ? ({ ...referencedNode, ...liveOverride } as AnyNode) : referencedNode
     },
     useScene.getState().nodes,

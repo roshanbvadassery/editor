@@ -1,19 +1,34 @@
-import type { ZodObject } from 'zod'
+import { z } from 'zod'
 import type { AnyNode } from '../schema'
+import type { NodeSchema } from '../schema/construction'
+import {
+  ELEMENT_BASE_KINDS,
+  elementBaseKind,
+  isNativeConstruction,
+} from '../schema/element-base-kinds'
+import { type BimClass, FREE_ELEMENT_CLASSES, isGeneralElement } from '../schema/element-classes'
+import { coreDefinition, coreDefinitions } from './core-definitions'
+import { registerEditRule } from './edit-rules'
+import { normalizeHandleList } from './normalize-handles'
 import type {
   AnyNodeDefinition,
   BakePolicy,
+  Capabilities,
   FloorPlacedConfig,
   FloorplanScope,
   InspectorExtension,
   NodeRegistry,
   Plugin,
+  RegisteredNodeDefinition,
 } from './types'
 
 const HOST_API_VERSION = 1 as const
 const BUILTIN_PLUGIN_ID = 'pascal:core'
 
 const pluginIdsByKind = new Map<string, string>()
+
+/** What plugin kinds can do (`Plugin.kinds`), known also where their definitions are not loaded. */
+const pluginKinds = new Map<string, Capabilities>()
 
 // Inspector-card sections contributed by plugins, fanned out per node kind
 // (`Plugin.inspectorExtensions`). Filled by `loadPlugin`, cleared by the
@@ -46,6 +61,15 @@ export function getRegistryVersion(): number {
   return registryVersion
 }
 
+/** What is read of the registered kinds, worked out again only when they change. */
+export function perRegistry<T>(read: () => T): () => T {
+  let known: { version: number; value: T } | undefined
+  return () => {
+    if (known?.version !== registryVersion) known = { version: registryVersion, value: read() }
+    return known.value
+  }
+}
+
 /**
  * Subscribe to registry changes (a kind registered via {@link registerNode}
  * / {@link loadPlugin}, or a test reset). Returns the unsubscribe function.
@@ -75,7 +99,15 @@ function isDevMode(): boolean {
   return false
 }
 
-function assertValidDefinition(def: AnyNodeDefinition): void {
+const freeClasses: ReadonlySet<string> = new Set(FREE_ELEMENT_CLASSES)
+
+export function assertValidDefinition(def: AnyNodeDefinition, kinds = ELEMENT_BASE_KINDS): void {
+  const entry = elementBaseKind(def.kind, kinds)
+  if (Boolean(entry) !== (def.elementBase === true) || (entry && def.schemaVersion < entry.version))
+    throw new Error(`[registry] elementBase mismatch: ${def.kind}`)
+  if (freeClasses.has(def.kind)) {
+    throw new Error(`[registry] reserved element class: "${def.kind}"`)
+  }
   if (typeof def.kind !== 'string' || def.kind.length === 0) {
     throw new Error('[registry] NodeDefinition.kind must be a non-empty string')
   }
@@ -90,23 +122,93 @@ function duplicateKindError(kind: string): Error {
   return new Error(`[registry] duplicate node kind: "${kind}" already registered`)
 }
 
+/**
+ * A kind as it is read: one that says where it goes, and stores it, can be moved unless it says
+ * otherwise.
+ */
+function registered(def: AnyNodeDefinition): RegisteredNodeDefinition {
+  const { handles, placement, capabilities, schema } = def
+  const moves =
+    placement &&
+    !capabilities.movable &&
+    (!!placement.family || 'position' in schema.shape || 'polygon' in schema.shape)
+  if (!handles && !moves) return def as RegisteredNodeDefinition
+  return {
+    ...def,
+    ...(moves && {
+      capabilities: {
+        ...capabilities,
+        movable: { axes: ['x', 'z'], gridSnap: true, byBody: true },
+      },
+    }),
+    ...(handles && { handles: normalizeHandleList(handles) }),
+  } as RegisteredNodeDefinition
+}
+
 class NodeRegistryImpl implements NodeRegistry {
-  private readonly defs = new Map<string, AnyNodeDefinition>()
+  private readonly defs = new Map<string, RegisteredNodeDefinition>()
+
+  private readonly recipeViews = new WeakMap<AnyNodeDefinition, RegisteredNodeDefinition>()
+  private readonly classViews = new Map<string, RegisteredNodeDefinition>()
+
+  private classKinds: ReadonlySet<string> = new Set()
 
   has(kind: string): boolean {
-    return this.defs.has(kind)
+    return this.get(kind) !== undefined
   }
 
-  get(kind: string): AnyNodeDefinition | undefined {
-    return this.defs.get(kind)
+  /** Kind lookups describe creation. An existing occurrence selects its construction first. */
+  forNode(node: { type: string }): RegisteredNodeDefinition | undefined {
+    const definition = this.get(
+      elementBaseKind(node.type) && isGeneralElement(node) ? 'element' : node.type,
+    )
+    if (!definition?.nativeRecipes || !isNativeConstruction(node)) return definition
+    const recipe = definition.nativeRecipes[node.shapeSource.recipeId]
+    if (!recipe || !Object.hasOwn(definition.nativeRecipes, node.shapeSource.recipeId))
+      return definition
+    let view = this.recipeViews.get(recipe)
+    if (!view) {
+      view = registered(recipe)
+      this.recipeViews.set(recipe, view)
+    }
+    return view
   }
 
-  entries(): IterableIterator<[string, AnyNodeDefinition]> {
+  get(kind: string): RegisteredNodeDefinition | undefined {
+    const registered = this.defs.get(kind)
+    if (registered) return registered
+    const cached = this.classViews.get(kind)
+    if (cached) return cached
+    const element = this.defs.get('element')
+    if (!this.classKinds.has(kind) || !element?.classKinds) return undefined
+    const view = {
+      ...element,
+      kind,
+      schema: element.classKinds.schema.safeExtend({ type: z.literal(kind) }),
+      defaults: () => {
+        const { bimClass: _bimClass, ...defaults } = element.defaults()
+        return defaults
+      },
+    }
+    this.classViews.set(kind, view)
+    return view
+  }
+
+  entries(): IterableIterator<[string, RegisteredNodeDefinition]> {
     return this.defs.entries()
   }
 
-  schemas(): ZodObject<any>[] {
-    return Array.from(this.defs.values(), (d) => d.schema)
+  *kindEntries(): IterableIterator<[string, RegisteredNodeDefinition]> {
+    yield* this.entries()
+    for (const def of this.defs.values()) {
+      for (const kind of def.classKinds?.kinds ?? []) yield [kind, this.get(kind)!]
+    }
+  }
+
+  schemas(): NodeSchema[] {
+    return Array.from(this.defs.values()).flatMap((d) =>
+      d.classKinds ? [d.schema, d.classKinds.schema] : [d.schema],
+    )
   }
 
   get size(): number {
@@ -131,7 +233,8 @@ class NodeRegistryImpl implements NodeRegistry {
         throw duplicateKindError(def.kind)
       }
     }
-    this.defs.set(def.kind, def)
+    this.invalidateClassViews(def)
+    this.defs.set(def.kind, registered(def))
     notifyRegistryChanged()
   }
 
@@ -142,14 +245,24 @@ class NodeRegistryImpl implements NodeRegistry {
       if (this.defs.has(def.kind)) {
         console.warn(`[registry] re-registering node kind "${def.kind}" (HMR)`)
       }
-      this.defs.set(def.kind, def)
+      this.invalidateClassViews(def)
+      this.defs.set(def.kind, registered(def))
     }
+  }
+
+  private invalidateClassViews(def: AnyNodeDefinition): void {
+    if (def.kind !== 'element') return
+    this.classViews.clear()
+    this.classKinds = new Set(def.classKinds?.kinds)
   }
 
   // Test-only — clears the registry. Not exported from the package barrel.
   _reset(): void {
+    this.classViews.clear()
+    this.classKinds = new Set()
     this.defs.clear()
     pluginIdsByKind.clear()
+    pluginKinds.clear()
     inspectorExtensionsByKind.clear()
     notifyRegistryChanged()
   }
@@ -165,14 +278,19 @@ class NodeRegistryImpl implements NodeRegistry {
   _snapshot(): () => void {
     const defs = new Map(this.defs)
     const pluginIds = new Map(pluginIdsByKind)
+    const declared = new Map(pluginKinds)
     const extensions = new Map(
       Array.from(inspectorExtensionsByKind, ([kind, list]) => [kind, [...list]] as const),
     )
     return () => {
+      this.classViews.clear()
       this.defs.clear()
       for (const [kind, def] of defs) this.defs.set(kind, def)
+      this.classKinds = new Set(this.defs.get('element')?.classKinds?.kinds)
       pluginIdsByKind.clear()
       for (const [kind, id] of pluginIds) pluginIdsByKind.set(kind, id)
+      pluginKinds.clear()
+      for (const [kind, can] of declared) pluginKinds.set(kind, can)
       inspectorExtensionsByKind.clear()
       for (const [kind, list] of extensions) inspectorExtensionsByKind.set(kind, [...list])
       notifyRegistryChanged()
@@ -183,6 +301,7 @@ class NodeRegistryImpl implements NodeRegistry {
 const registryImpl = new NodeRegistryImpl()
 
 export const nodeRegistry: NodeRegistry & {
+  forNode: NodeRegistryImpl['forNode']
   _register: (def: AnyNodeDefinition) => void
   _reset: () => void
   _snapshot: () => () => void
@@ -194,7 +313,7 @@ export function registerNode(def: AnyNodeDefinition): void {
 
 /** The plugin that registered a node kind, when it came through {@link loadPlugin}. */
 export function getNodePluginId(kind: string): string | undefined {
-  return pluginIdsByKind.get(kind)
+  return pluginIdsByKind.get(freeClasses.has(kind) ? 'element' : kind)
 }
 
 /**
@@ -205,7 +324,13 @@ export function getNodePluginId(kind: string): string | undefined {
  * registry-version bump: plugins register asynchronously after mount.
  */
 export function getInspectorExtensions(kind: string): InspectorExtension[] {
-  return inspectorExtensionsByKind.get(kind) ?? []
+  const own = inspectorExtensionsByKind.get(kind) ?? []
+  if (!freeClasses.has(kind)) return own
+  const inherited = inspectorExtensionsByKind.get('element') ?? []
+  return [
+    ...inherited.filter((extension) => !own.some((entry) => entry.id === extension.id)),
+    ...own,
+  ]
 }
 
 /**
@@ -232,7 +357,7 @@ export function isNodeKindEnabled(kind: string, installedPlugins?: readonly stri
  */
 export function getSelectableKinds(): string[] {
   const result: string[] = []
-  for (const [kind, def] of nodeRegistry.entries()) {
+  for (const [kind, def] of nodeRegistry.kindEntries()) {
     if (def.capabilities.selectable) {
       result.push(kind)
     }
@@ -240,12 +365,19 @@ export function getSelectableKinds(): string[] {
   return result
 }
 
+/** A kind string describes creation; a node resolves the definition its own recipe selects. */
+function definitionOf(kindOrNode: string | { type: string }): RegisteredNodeDefinition | undefined {
+  return typeof kindOrNode === 'string'
+    ? nodeRegistry.get(kindOrNode)
+    : nodeRegistry.forNode(kindOrNode)
+}
+
 /**
  * Returns true when the kind is declared selectable in the registry. Use
- * in expression chains like `if (node.type === 'wall' || isRegistrySelectable(node.type))`.
+ * in expression chains like `if (node.type === 'wall' || isRegistrySelectable(node))`.
  */
-export function isRegistrySelectable(kind: string): boolean {
-  return Boolean(nodeRegistry.get(kind)?.capabilities.selectable)
+export function isRegistrySelectable(kind: string | { type: string }): boolean {
+  return Boolean(definitionOf(kind)?.capabilities.selectable)
 }
 
 /** Whether `node` takes part in floor-placement collision (`FloorPlacedConfig.collides`). */
@@ -262,8 +394,8 @@ export function floorPlacedCollides(
  * kind. Selection highlighting is enabled by default, including for legacy or
  * unregistered kinds; definitions may explicitly opt out.
  */
-export function isSelectionHighlightEnabled(kind: string): boolean {
-  return nodeRegistry.get(kind)?.capabilities.selectionHighlight !== false
+export function isSelectionHighlightEnabled(kind: string | { type: string }): boolean {
+  return definitionOf(kind)?.capabilities.selectionHighlight !== false
 }
 
 /**
@@ -275,7 +407,7 @@ export function isSelectionHighlightEnabled(kind: string): boolean {
  */
 export function kindsWithFloorplanScope(scope: FloorplanScope): string[] {
   const result: string[] = []
-  for (const [kind, def] of nodeRegistry.entries()) {
+  for (const [kind, def] of nodeRegistry.kindEntries()) {
     const declared = def.floorplanScope ?? 'level'
     if (declared === scope) result.push(kind)
   }
@@ -288,15 +420,15 @@ export function kindsWithFloorplanScope(scope: FloorplanScope): string[] {
  * `/viewer` consult this instead of hardcoding kind names — see "Bake policy" in
  * wiki/architecture/node-definitions.md.
  */
-export function bakePolicyOf(kind: string): BakePolicy {
-  return nodeRegistry.get(kind)?.bake ?? 'static'
+export function bakePolicyOf(kind: string | { type: string }): BakePolicy {
+  return definitionOf(kind)?.bake ?? 'static'
 }
 
 /** Registered kinds whose {@link BakePolicy} matches `policy`. `'static'` is the
  *  default, so `kindsWithBakePolicy('static')` includes kinds that didn't set it. */
 export function kindsWithBakePolicy(policy: BakePolicy): string[] {
   const result: string[] = []
-  for (const [kind, def] of nodeRegistry.entries()) {
+  for (const [kind, def] of nodeRegistry.kindEntries()) {
     if ((def.bake ?? 'static') === policy) result.push(kind)
   }
   return result
@@ -309,13 +441,70 @@ export function kindsWithBakePolicy(policy: BakePolicy): string[] {
  * the floating action menu can engage. Replaces the kind-name ternary
  * chain in `floating-action-menu.tsx`.
  */
-export function isRegistryMovable(kind: string): boolean {
-  const def = nodeRegistry.get(kind)
+export function isRegistryMovable(kind: string | { type: string }): boolean {
+  const def = definitionOf(kind)
   if (!def) return false
-  if (def.capabilities.movable !== undefined) return true
+  if (def.capabilities.movable?.axes.length) return true
   if (def.floorplanMoveTarget !== undefined) return true
   if (def.affordanceTools?.move !== undefined) return true
   return false
+}
+
+/** A partial host contributes only the capabilities it implements. */
+export function capabilityOf<K extends keyof Capabilities>(
+  node: { type: string },
+  key: K,
+): Capabilities[K] {
+  const registered = nodeRegistry.forNode(node)?.capabilities
+  // Floor placement is opt-in. Restoring a missing placement on a registered
+  // kind would move it vertically when terrain or a support changes.
+  if (registered && key === 'floorPlaced') return registered[key]
+  return registered?.[key] ?? coreDefinition(node)[key] ?? pluginKinds.get(node.type)?.[key]
+}
+
+/**
+ * What decides how a node is stored, moved, copied and classed. A built-in says these in
+ * `coreDefinitions` and a plugin in `Plugin.kinds`, never beside its renderer, where a server would
+ * not see them. What only measures or draws a node (`slots`, `floorPlaced`) may stand in either.
+ */
+export const PURE_CAPABILITIES = [
+  'bimClass',
+  'boundsRooms',
+  'duplicable',
+  'duplicateWith',
+  'hostRefFields',
+  'levelCopy',
+  'moveWith',
+  'place',
+  'refs',
+  'surfaceHost',
+] as const satisfies readonly (keyof Capabilities)[]
+
+/**
+ * Whether what this kind can do is known here: all of it, or nothing. What is stored on an unknown
+ * host stays as it is; nothing new goes on it.
+ */
+export function isKindKnown(node: { type: string }): boolean {
+  return !!(coreDefinition(node).refs || pluginKinds.has(node.type) || nodeRegistry.forNode(node))
+}
+
+/** The class a node has in a building model, as its kind says. */
+export function declaredClass(node: AnyNode): BimClass | undefined {
+  const declared = capabilityOf(node, 'bimClass')
+  return typeof declared === 'function' ? declared(node) : declared
+}
+
+/** The kinds whose definition answers a question so, core's before a plugin's. */
+export function kindsWith<K extends keyof Capabilities>(
+  key: K,
+  test: (value: NonNullable<Capabilities[K]>) => boolean,
+): string[] {
+  const kinds = new Set<string>()
+  const add = (kind: string, value: Capabilities[K]) => value && test(value) && kinds.add(kind)
+  for (const [kind, core] of Object.entries(coreDefinitions)) add(kind, core[key])
+  for (const [kind, plugin] of pluginKinds) add(kind, plugin[key])
+  for (const [kind, def] of nodeRegistry.entries()) add(kind, def.capabilities?.[key])
+  return [...kinds]
 }
 
 /**
@@ -323,7 +512,7 @@ export function isRegistryMovable(kind: string): boolean {
  * `duplicable: false` and its `duplicable.allow` (if any) accepts it.
  */
 export function isNodeDuplicable(node: AnyNode): boolean {
-  const duplicable = nodeRegistry.get(node.type)?.capabilities.duplicable
+  const duplicable = capabilityOf(node, 'duplicable')
   if (duplicable === false) return false
   return typeof duplicable === 'object' && duplicable.allow ? duplicable.allow({ node }) : true
 }
@@ -336,8 +525,8 @@ export function isNodeDuplicable(node: AnyNode): boolean {
  * and the move-cross grip. Kept beside `isRegistryMovable` so the 2D and 3D
  * movability predicates can't drift apart.
  */
-export function hasRegistry3DMoveTool(kind: string): boolean {
-  const def = nodeRegistry.get(kind)
+export function hasRegistry3DMoveTool(kind: string | { type: string }): boolean {
+  const def = definitionOf(kind)
   if (!def) return false
   return def.capabilities.movable !== undefined || def.affordanceTools?.move !== undefined
 }
@@ -366,8 +555,10 @@ export function isPresettableKind(kind: string): boolean {
  * (its front) instead of +Z. One reader (the editor-side `<FacingPoseIndicator>`
  * publishers) so placement and move stay consistent.
  */
-export function resolveFacingIndicator(kind: string): { reversed: boolean } | null {
-  const facing = nodeRegistry.get(kind)?.facingIndicator
+export function resolveFacingIndicator(
+  kind: string | { type: string },
+): { reversed: boolean } | null {
+  const facing = definitionOf(kind)?.facingIndicator
   if (!facing) return null
   return { reversed: facing === true ? false : (facing.reversed ?? false) }
 }
@@ -407,7 +598,19 @@ export async function loadPlugin(plugin: Plugin): Promise<void> {
   // Validate every definition and extension first, then commit all state,
   // then notify once: a rejected plugin leaves nothing behind, and a listener
   // (which may throw) only ever sees the whole plugin.
-  const nodes = plugin.nodes ?? []
+  const declared = Object.entries(plugin.kinds ?? {})
+  for (const [kind] of declared)
+    if (Object.hasOwn(coreDefinitions, kind)) throw duplicateKindError(kind)
+  const nodes = (plugin.nodes ?? []).map((def) => {
+    if (!plugin.kinds) return def
+    const capabilities = plugin.kinds[def.kind]
+    const own = PURE_CAPABILITIES.find((key) => def.capabilities[key] !== undefined)
+    if (!capabilities || own)
+      throw new Error(
+        `Plugin "${plugin.id}" leaves ${own ? `${own} of ` : ''}"${def.kind}" out of its kinds`,
+      )
+    return { ...def, capabilities: { ...capabilities, ...def.capabilities } }
+  })
   const kinds = new Set<string>()
   for (const def of nodes) {
     assertValidDefinition(def)
@@ -429,6 +632,8 @@ export async function loadPlugin(plugin: Plugin): Promise<void> {
     }
   }
 
+  for (const rule of plugin.editRules ?? []) registerEditRule(rule)
+  for (const [kind, capabilities] of declared) pluginKinds.set(kind, capabilities)
   registryImpl._commit(nodes)
   for (const def of nodes) pluginIdsByKind.set(def.kind, plugin.id)
   for (const extension of extensions) {
@@ -445,7 +650,11 @@ export async function loadPlugin(plugin: Plugin): Promise<void> {
       else list.push(extension)
     }
   }
-  if (nodes.length > 0 || extensions.some((extension) => extension.kinds.length > 0)) {
+  if (
+    declared.length ||
+    nodes.length > 0 ||
+    extensions.some((extension) => extension.kinds.length > 0)
+  ) {
     notifyRegistryChanged()
   }
 }

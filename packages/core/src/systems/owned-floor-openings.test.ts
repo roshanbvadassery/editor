@@ -79,6 +79,21 @@ function apply(nodes: Record<string, AnyNode>, changes: ReturnType<typeof planOw
   return next
 }
 
+test('the same two stairs create openings in the same order regardless of record insertion order', () => {
+  const { nodes, ground, upper, stair } = fixture()
+  const second = StairNode.parse({ ...stair, id: 'stair_owned_b', position: [4.5, 0, 4.5] })
+  nodes[ground.id] = { ...ground, children: [...ground.children, second.id] }
+  const first = { ...nodes, [second.id]: second }
+  const reversed = { [second.id]: second, ...nodes }
+  const a = apply(first, planOwnedFloorOpenings(first))
+  const b = apply(reversed, planOwnedFloorOpenings(reversed))
+  for (const level of [ground, upper]) {
+    const children = (a[level.id] as LevelNode).children
+    expect(children).toHaveLength((nodes[level.id] as LevelNode).children.length + 2)
+    expect((b[level.id] as LevelNode).children).toEqual(children)
+  }
+})
+
 test('a reaching spiral owns both cuts; move and delete update the same intent nodes', () => {
   const { nodes, plate, ceiling, stair } = fixture()
   const first = planOwnedFloorOpenings(nodes)
@@ -500,4 +515,42 @@ test('legacy stair clearance is shared by near-identical cuts on stacked slabs',
   const reconciled = reconcileStructureWithStableIds({ nodes: migrated.nodes }).nodes
   expect((reconciled[plate.id] as SlabNode).holes).toEqual([clearance])
   expect((reconciled[second.id] as SlabNode).holes).toEqual([clearance])
+})
+
+test('a stair is measured once, however many ceilings of a storey it is asked about', () => {
+  const measured = (ceilings: number) => {
+    const { nodes, ground, ceiling, stair } = fixture()
+    const more = Array.from({ length: ceilings }, (_, i) => ({
+      ...ceiling,
+      id: `ceiling_owned_${i}` as const,
+    }))
+    let reads = 0
+    const watched = new Proxy(stair, {
+      get(target, key, receiver) {
+        // What a stair stands on is read wherever its foot is measured.
+        if (key === 'supportSlabId') reads++
+        return Reflect.get(target, key, receiver)
+      },
+    })
+    const scene = {
+      ...nodes,
+      ...Object.fromEntries(more.map((node) => [node.id, node])),
+      [ground.id]: { ...ground, children: [...ground.children, ...more.map(({ id }) => id)] },
+      [stair.id]: watched,
+    } as Record<string, AnyNode>
+    expect(planOwnedFloorOpenings(scene).length).toBeGreaterThan(0)
+    return reads
+  }
+  expect(measured(1)).toBeGreaterThan(0)
+  expect(measured(30)).toBe(measured(1))
+})
+
+test('a scene that was planned from cannot be written to any more', () => {
+  const { nodes, stair } = fixture()
+  const draft = apply(nodes, planOwnedFloorOpenings(nodes))
+  const away = { ...stair, position: [3.5, 0, 3] } as AnyNode
+  const write = () => Object.assign(draft, { [stair.id]: away })
+  write()
+  planOwnedFloorOpenings({ ...draft }, { previous: draft })
+  expect(write).toThrow()
 })

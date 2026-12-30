@@ -16,6 +16,7 @@ import {
   intersection,
   isDeckSlab,
   isFloorPlate,
+  isNativeSlab,
   type LevelNode,
   levelBaseElevationAt,
   liftedManualSlab,
@@ -27,6 +28,7 @@ import {
   plateDoorwayCuts,
   plateFinishKey,
   plateLevelContext,
+  queryNodes,
   resolveFloorStepFinish,
   resolveMaterial,
   type SiteNode,
@@ -37,6 +39,7 @@ import {
   slabPolygonContextFromGeometry,
   surfaceHeightAt,
   terrainFieldOf,
+  wallThroughCuts,
   withHostedCutterHoles,
 } from '@pascal-app/core'
 import {
@@ -57,9 +60,11 @@ import { type BufferGeometry, Matrix4 } from 'three'
 import { generateFenceSlotGeometries } from '../fence/geometry-parts'
 import { creaseCrossings } from '../site/terrain-drape'
 import { buildDeckMeshParts } from './deck-parts'
+import { laterSlabCover, slabFinishVariant } from './finish-depth'
 import { clipPlateTerrainFill, splitPlateFaces, splitSlabFacesByFacing } from './surface-split'
 
 export interface SlabGeometryDeps {
+  throughCuts?: Array<Array<[number, number]>>
   context?: GeometryContext
   nodes?: Readonly<Record<string, AnyNode>>
 }
@@ -76,14 +81,12 @@ export function resolveSlabGeometryContext(
   nodes: Readonly<Record<string, AnyNode>>,
 ): GeometryContext {
   const parent = node.parentId ? (nodes[node.parentId as AnyNodeId] ?? null) : null
-  const children: AnyNode[] = []
-  const siblings: AnyNode[] = []
-  for (const candidate of Object.values(nodes)) {
-    if (candidate.parentId === node.id) children.push(candidate)
-    if (node.parentId && candidate.parentId === node.parentId && candidate.id !== node.id) {
-      siblings.push(candidate)
-    }
-  }
+  const children = queryNodes(nodes, { parentId: node.id })
+  const siblings = node.parentId
+    ? queryNodes(nodes, { type: 'slab', parentId: node.parentId })
+        .filter(isNativeSlab)
+        .filter((other) => other.id !== node.id)
+    : []
   return {
     resolve: <N = AnyNode>(id: AnyNodeId) => nodes[id] as N | undefined,
     parent,
@@ -117,7 +120,7 @@ function slabSlotDescriptor(
           slotId: descriptorId,
           surfaceRole: 'floor',
           materialRef: finish,
-          defaultRef: finish,
+          defaultRef: FOUNDATION_SLOT_DEFAULT,
           default: { color: '#e5e5e5', roughness: 0.8, metalness: 0 },
         }
       : {
@@ -260,7 +263,8 @@ function buildSlabTerrainFillGeometry(
     return Math.min(top, ground - terrain.baseWorldY)
   })
   const geometry = buildTerrainPerimeterFillGeometry(localPoints, bottomY, top, 1e-4)
-  if (!geometry || !partition?.sides.some((side) => side.dropTo !== undefined)) return geometry
+  if (!geometry || !partition?.sides.some((side) => side.dropTo !== undefined || side.underpinning))
+    return geometry
   const clipped = clipPlateTerrainFill(geometry, partition)
   geometry.dispose()
   return clipped
@@ -274,6 +278,14 @@ function platePartitionOf(
   if (!isFloorPlate(node) || !ctx) return null
   const context = plateLevelContext(ctx.parent, ctx.resolve)
   return computePlateSurfacePartition(node, { ...context, platform })
+}
+
+function slabCover(node: SlabNode, ctx: GeometryContext | undefined) {
+  if (!ctx) return []
+  const { slabs, nodes = {} } = plateLevelContext(ctx.parent, ctx.resolve)
+  return laterSlabCover(node, slabs, (slab) =>
+    slab.id === node.id ? node.elevation : liftedManualSlab(nodes, slab).elevation,
+  )
 }
 
 function bufferGeometryToPlainPart(
@@ -372,7 +384,7 @@ function bufferGeometryToPlainPart(
     castShadow: true,
     receiveShadow: true,
     occluder: true,
-    metadata: options.partUserData,
+    metadata: { ...options.partUserData, __fromGeometry: true },
   }
   part.bufferHash = geometryBufferHash(part)
   return part
@@ -391,6 +403,10 @@ export function buildPlainSlabGeometry(input: PlainGeometryInput<SlabNode>): Pla
   if (ctx) node = withHostedCutterHoles(node, cutterContextNodes(node, ctx))
   if (ctx && !node.plateRole && !node.autoFromWalls)
     node = liftedManualSlab(plateLevelContext(ctx.parent, ctx.resolve).nodes ?? {}, node)
+
+  const sceneNodes = deps.nodes ?? ctx?.sceneNodes
+  const throughCuts =
+    deps.throughCuts ?? (sceneNodes ? wallThroughCuts(input.node, sceneNodes) : [])
 
   const polygonContext = slabPolygonContextFromGeometry(ctx)
   const polygon = getRenderableSlabPolygon(node, polygonContext)
@@ -470,7 +486,7 @@ export function buildPlainSlabGeometry(input: PlainGeometryInput<SlabNode>): Pla
   // Deck slabs render as boards on framing + concrete piers.
   if (isDeckSlab(node, (id) => ctx?.resolve<AnyNode>(id))) {
     const partition = platePartitionOf(node, ctx, node.plateRole === 'platform')
-    const deckParts = buildDeckMeshParts(node, ctx, { polygon, partition })
+    const deckParts = buildDeckMeshParts(node, ctx, { polygon, partition, throughCuts })
     if (deckParts) {
       for (const board of deckParts.boards) {
         const currentFinish = board.cell
@@ -536,6 +552,7 @@ export function buildPlainSlabGeometry(input: PlainGeometryInput<SlabNode>): Pla
         : node,
       polygonContext,
       platform ? levelBaseAt : undefined,
+      throughCuts,
     )
     const elevation = node.elevation ?? 0.05
     const partition = platePartitionOf(node, ctx, platform || node.plateRole === 'platform')
@@ -611,8 +628,10 @@ export function buildPlainSlabGeometry(input: PlainGeometryInput<SlabNode>): Pla
           pushSlabRolePart(geometry, role, descriptor)
         }
       } else {
-        const { top, side } = splitSlabFacesByFacing(merged)
-        pushSlabRolePart(top, 'surface', slabSlotDescriptor(node, 'surface', 'surface'))
+        const { top, side } = splitSlabFacesByFacing(merged, slabCover(node, ctx))
+        const descriptor = slabSlotDescriptor(node, 'surface', 'surface')
+        const variant = slabFinishVariant(input.node, polygonContext.siblingSlabs)
+        pushSlabRolePart(top, 'surface', variant ? { ...descriptor, variant } : descriptor)
         pushSlabRolePart(side, 'side', slabSlotDescriptor(node, 'side', 'side'))
       }
     } finally {

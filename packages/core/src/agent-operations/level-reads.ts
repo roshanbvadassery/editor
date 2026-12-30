@@ -3,7 +3,9 @@ import { area } from '../lib/polygon-boolean'
 import { porchFramingSettings } from '../lib/porch-framing'
 import { porchPartOf } from '../lib/porch-framing-sync'
 import { roomFloorChoices } from '../lib/room-floor-choices'
+import { declaredClass } from '../registry/registry'
 import { roofFaceOf } from '../registry/roofs'
+import { roomBoundaryMode } from '../registry/room-boundaries'
 import type {
   AnyNode,
   AnyNodeId,
@@ -13,7 +15,15 @@ import type {
   WallNode,
   ZoneNode,
 } from '../schema'
-import { DEFAULT_LEVEL_HEIGHT } from '../services/level-height'
+import {
+  hasNativeTrait,
+  isNativeBeam,
+  isNativeColumn,
+  isNativeRoofSegment,
+  isNativeSlab,
+  isNativeWall,
+} from '../schema/element-base-kinds'
+import { ceilingRoomTop, DEFAULT_LEVEL_HEIGHT } from '../services/level-height'
 import { getWallTop } from '../services/storey'
 import { computeWallSlabSupport } from '../systems/slab/slab-support'
 import { resolveWallFaceChain } from '../systems/wall/wall-finish'
@@ -39,8 +49,8 @@ export function wallResolvedHeight(nodes: SceneNodes, wall: WallNode): number {
   const onLevel = nodesOnLevel(nodes, levelId)
   const support = computeWallSlabSupport(
     wall,
-    ofType(onLevel, 'slab'),
-    ofType(onLevel, 'wall'),
+    onLevel.filter((node) => isNativeSlab(node)),
+    onLevel.filter((node) => isNativeWall(node)),
     wall.supportSlabId,
     undefined,
     0,
@@ -52,32 +62,50 @@ export function wallResolvedHeight(nodes: SceneNodes, wall: WallNode): number {
   )
 }
 
+/** What stands round a room: the walls, and every other kind whose body closes one. */
+const bodiesOf = (nodes: SceneNodes, content: readonly AnyNode[]) =>
+  content
+    .filter((node) => roomBoundaryMode(node) === 'body')
+    .map((node) =>
+      isNativeWall(node)
+        ? wallSummary(nodes, node)
+        : {
+            ...bodySummary(nodes, node as AnyNode as WallNode),
+            kind: node.type,
+            class: declaredClass(node),
+          },
+    )
+
+const bodySummary = (nodes: SceneNodes, wall: WallNode) => ({
+  id: wall.id,
+  name: wall.name,
+  start: wall.start,
+  end: wall.end,
+  length: round2(Math.hypot(wall.end[0] - wall.start[0], wall.end[1] - wall.start[1])),
+  height: wall.height,
+  thickness: wall.thickness,
+  openings: (wall.children ?? []).flatMap((id) => {
+    const child = nodes[id]
+    if (!hasNativeTrait(child, 'wallCut')) return []
+    const { type, position, width, height } = child
+    return [{ id, type, position, width, height }]
+  }),
+})
+
 export function wallSummary(nodes: SceneNodes, wall: WallNode) {
   const type = wall.assembly?.presetId
     ? wallTypeChoices(nodes).find((entry) => entry.id === wall.assembly?.presetId)
     : undefined
   return {
-    id: wall.id,
-    name: wall.name,
-    start: wall.start,
-    end: wall.end,
-    length: round2(Math.hypot(wall.end[0] - wall.start[0], wall.end[1] - wall.start[1])),
-    height: wall.height,
+    ...bodySummary(nodes, wall),
     resolvedHeight: wallResolvedHeight(nodes, wall),
     heightIsExplicit: wall.height !== undefined,
-    thickness: wall.thickness,
     wallType: wall.wallType ?? 'standard',
     type: type ? { id: type.id, label: type.label } : null,
     wallFaceChains: {
       a: resolveWallFaceChain(wall, 'a'),
       b: resolveWallFaceChain(wall, 'b'),
     },
-    openings: wall.children.flatMap((id) => {
-      const child = nodes[id]
-      if (child?.type !== 'door' && child?.type !== 'window') return []
-      const { type, position, width, height } = child
-      return [{ id, type, position, width, height }]
-    }),
   }
 }
 
@@ -109,8 +137,8 @@ function zoneFraming(nodes: SceneNodes, zone: ZoneNode) {
   return {
     ...porchFramingSettings(zone),
     auto: zone.porchFraming?.auto ?? (zone.roomType === 'porch' && zone.hasCeiling !== false),
-    postCount: parts.filter((node) => node.type === 'column').length,
-    beamCount: parts.filter((node) => node.type === 'beam').length,
+    postCount: parts.filter((node) => isNativeColumn(node)).length,
+    beamCount: parts.filter((node) => isNativeBeam(node)).length,
   }
 }
 
@@ -142,7 +170,6 @@ const itemSummary = (item: ItemNode) => ({
 
 // Listed on their own, or inside what holds them (openings in walls, flights in stairs).
 const SUMMARISED = new Set<AnyNode['type']>([
-  'wall',
   'door',
   'window',
   'zone',
@@ -170,7 +197,7 @@ function levelSummary(nodes: SceneNodes, level: LevelNode) {
     isSupportLevel: role !== 'occupied',
     referenceLevelId,
     counts: contentCounts(content),
-    walls: ofType(content, 'wall').map((wall) => wallSummary(nodes, wall)),
+    walls: bodiesOf(nodes, content),
     zones: ofType(content, 'zone').map((zone) => ({
       id: zone.id,
       name: zone.name,
@@ -178,14 +205,16 @@ function levelSummary(nodes: SceneNodes, level: LevelNode) {
       ...zoneSize(zone),
       floor_choices: roomFloorChoices(nodes, zone.id),
     })),
-    slabs: ofType(content, 'slab').map((slab) => ({
-      id: slab.id,
-      elevation: slab.elevation,
-      holeCount: slab.holes?.length ?? 0,
-    })),
+    slabs: content
+      .filter((node) => isNativeSlab(node))
+      .map((slab) => ({
+        id: slab.id,
+        elevation: slab.elevation,
+        holeCount: slab.holes?.length ?? 0,
+      })),
     ceilings: ofType(content, 'ceiling').map((ceiling) => ({
       id: ceiling.id,
-      height: ceiling.height,
+      height: ceilingRoomTop(ceiling, nodes) ?? ceiling.height,
       itemCount: ceiling.children.filter((id) => nodes[id]?.type === 'item').length,
     })),
     items: ofType(content, 'item').map(itemSummary),
@@ -206,13 +235,18 @@ function levelSummary(nodes: SceneNodes, level: LevelNode) {
     roofs: ofType(content, 'roof').map((roof) => ({
       id: roof.id,
       name: roof.name,
-      segmentCount: roof.children.filter((id) => nodes[id]?.type === 'roof-segment').length,
+      segmentCount: roof.children.filter((id) => isNativeRoofSegment(nodes[id])).length,
       // Faces of other kinds (a plugin's roof planes) are listed in `other`.
       faceCount: roof.children.filter((id) => roofFaceOf(nodes[id])).length,
     })),
     other: content
-      .filter((node) => !SUMMARISED.has(node.type))
-      .map((node) => ({ id: node.id, type: node.type, name: node.name })),
+      .filter((node) => !SUMMARISED.has(node.type) && roomBoundaryMode(node) !== 'body')
+      .map((node) => ({
+        id: node.id,
+        type: node.type,
+        class: declaredClass(node),
+        name: node.name,
+      })),
   }
 }
 
@@ -224,11 +258,10 @@ export const getLevelSummary: AgentOperation<LevelTargetInput> = (nodes, input, 
 /** `get_walls`. */
 export const getWalls: AgentOperation<LevelTargetInput> = (nodes, input, context) => {
   const level = targetLevel(nodes, input, context)
-  const walls = ofType(nodesOnLevel(nodes, level.id), 'wall')
   return {
     result: {
       levelId: level.id,
-      walls: walls.map((wall) => wallSummary(nodes, wall)),
+      walls: bodiesOf(nodes, nodesOnLevel(nodes, level.id)),
       wallTypes: wallTypeChoices(nodes).map(({ id, label }) => ({ id, label })),
     },
   }

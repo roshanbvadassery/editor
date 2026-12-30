@@ -1,7 +1,9 @@
 import {
+  type AnyNodeId,
   formatLinearMeasurement,
   type LinearUnit,
   type OpenWallEnd,
+  openWallEnds,
   planJoinOpenWallEnd,
   runAsSingleSceneHistoryStep,
   useScene,
@@ -12,15 +14,23 @@ const JOIN_REFUSALS: Record<Extract<WallJoinResult, { ok: false }>['reason'], st
   'covered-existing-wall': 'An existing wall already covers this span',
   'segment-too-short': 'Joining would make the wall too short',
   'stale-end': 'This wall end has changed',
+  'joins-apart': 'The walls that meet there stand too far apart to join',
   'no-target': 'The other wall has moved or is no longer available',
   'attachment-outside-wall': 'A door or window is in the way',
   'attachment-straddles-junction': 'A door or window is in the way',
+  'turns-joined-wall': 'Joining would turn the wall away from the walls that meet it',
 }
 
+/** Joins an end as the scene is now: its marker may still be of the scene before an edit. */
 export function joinOpenWallEnd(end: OpenWallEnd): string | null {
   const scene = useScene.getState()
   if (scene.readOnly) return 'This scene is read-only'
-  const result = planJoinOpenWallEnd(scene.nodes, end)
+  const levelId = scene.nodes[end.wallId as AnyNodeId]?.parentId
+  const open = (levelId ? openWallEnds(scene.nodes, levelId).ends : []).find(
+    (now) => now.wallId === end.wallId && now.end === end.end,
+  )
+  if (!open?.candidate) return JOIN_REFUSALS['stale-end']
+  const result = planJoinOpenWallEnd(scene.nodes, { ...end, candidate: open.candidate })
   if (!result.ok) return JOIN_REFUSALS[result.reason]
   runAsSingleSceneHistoryStep(useScene, () =>
     useScene.getState().applyNodeChanges(result.plan.changes),

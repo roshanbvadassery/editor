@@ -3,14 +3,20 @@
 import {
   type AnyNodeId,
   type BuildingNode,
-  getEffectiveNode,
-  pauseSceneHistory,
-  resumeSceneHistory,
+  getDrawnNode,
+  useDrawnOverrides,
   useLiveNodeOverrides,
   useScene,
 } from '@pascal-app/core'
 import { FloorplanGeometryRenderer } from '@pascal-app/viewer/ui'
-import { type PointerEvent as ReactPointerEvent, useCallback, useMemo, useRef } from 'react'
+import {
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react'
+import { type HeldPress, holdPress } from '../../held-press'
 import { clientToPlan } from '../plan-coords'
 import { buildSitePlanDrawing } from './build-site-plan-drawing'
 
@@ -29,14 +35,14 @@ export function FloorplanSitePlanLayer() {
   // Contributors can read other nodes too. One effective snapshot keeps their
   // previews consistent without writing drag values into the scene.
   const nodes = useScene((s) => s.nodes)
-  const liveOverrides = useLiveNodeOverrides((s) => s.overrides)
+  const liveOverrides = useDrawnOverrides((s) => s.overrides)
 
   const drawing = useMemo(() => {
     const state = useScene.getState()
     const effectiveNodes = liveOverrides.size ? { ...nodes } : nodes
     for (const id of liveOverrides.keys()) {
       const node = nodes[id as AnyNodeId]
-      if (node) effectiveNodes[node.id] = getEffectiveNode(node)
+      if (node) effectiveNodes[node.id] = getDrawnNode(node)
     }
     return buildSitePlanDrawing({
       nodes: effectiveNodes,
@@ -47,12 +53,8 @@ export function FloorplanSitePlanLayer() {
     })
   }, [nodes, liveOverrides])
 
-  const dragRef = useRef<{
-    id: AnyNodeId
-    pointerId: number
-    startPlan: [number, number]
-    startPosition: [number, number, number]
-  } | null>(null)
+  const held = useRef<HeldPress | null>(null)
+  useEffect(() => () => held.current?.cancel('unmount'), [])
 
   const buildingId = drawing.meta.buildingId
 
@@ -65,40 +67,26 @@ export function FloorplanSitePlanLayer() {
       if (!startPlan) return
       event.preventDefault()
       event.stopPropagation()
-      event.currentTarget.setPointerCapture(event.pointerId)
-      dragRef.current = {
-        id: buildingId,
-        pointerId: event.pointerId,
-        startPlan: [startPlan[0], startPlan[1]],
-        startPosition: [...building.position] as [number, number, number],
-      }
-      // One history entry for the whole drag, committed on pointer-up.
-      pauseSceneHistory(useScene)
+      const [x, y, z] = building.position
+      let position = building.position
+      held.current = holdPress({
+        press: event,
+        onStart: () => true,
+        onMove: ({ clientX, clientY }) => {
+          const plan = clientToPlan(clientX, clientY)
+          if (!plan) return
+          position = [x + plan[0] - startPlan[0], y, z + plan[1] - startPlan[1]]
+          useLiveNodeOverrides.getState().set(buildingId, { position })
+        },
+        onRelease: () => {
+          useScene.getState().updateNode(buildingId, { position })
+          useLiveNodeOverrides.getState().clear(buildingId)
+        },
+        onCancel: () => useLiveNodeOverrides.getState().clear(buildingId),
+      })
     },
     [buildingId],
   )
-
-  const handlePointerMove = useCallback((event: ReactPointerEvent<SVGGElement>) => {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    const plan = clientToPlan(event.clientX, event.clientY)
-    if (!plan) return
-    const dx = plan[0] - drag.startPlan[0]
-    const dz = plan[1] - drag.startPlan[1]
-    useScene.getState().updateNode(drag.id, {
-      position: [drag.startPosition[0] + dx, drag.startPosition[1], drag.startPosition[2] + dz],
-    })
-  }, [])
-
-  const endDrag = useCallback((event: ReactPointerEvent<SVGGElement>) => {
-    const drag = dragRef.current
-    if (!drag || drag.pointerId !== event.pointerId) return
-    dragRef.current = null
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    }
-    resumeSceneHistory(useScene)
-  }, [])
 
   const footprintIndexes = new Set<number>()
   drawing.primitives.forEach((p, i) => {
@@ -122,10 +110,7 @@ export function FloorplanSitePlanLayer() {
           move tool writes. */}
       <g
         data-site-plan-building=""
-        onPointerCancel={endDrag}
         onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={endDrag}
         style={{ cursor: buildingId ? 'move' : undefined }}
       >
         {drawing.primitives.map((geometry, index) =>

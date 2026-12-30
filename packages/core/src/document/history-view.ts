@@ -1,6 +1,13 @@
+import { finishSteps } from '../ingress/steps'
 import { matchesNodePredicate, type NodePredicate } from '../runtime/dependencies'
-import { registerNodeDiff, registerNodeQueries } from '../runtime/node-queries'
+import {
+  registerElementDependents,
+  registerNodeDiff,
+  registerNodeQueries,
+} from '../runtime/node-queries'
 import type { WallNode } from '../schema'
+import { isNativeWall } from '../schema/element-base-kinds'
+import { isElementNode } from '../schema/element-classes'
 import type { AnyNode } from '../schema/types'
 import type { SceneSnapshot } from '../store/history-control'
 import {
@@ -14,8 +21,7 @@ const historyRoots = new WeakMap<object, { root?: RecordTree; base?: HistoryBase
 type HistoryBase = {
   snapshot: SceneSnapshot
   entries: Map<string, RecordTree[]>
-  nodeOrder?: Map<string, number>
-  indexed?: boolean
+  nodeOrder: Map<string, number>
 }
 const NODES_PREFIX = 'nodes:'
 const NODES_LIMIT = 'nodes;'
@@ -64,6 +70,8 @@ function diffNodeTrees(
   a: RecordTree | undefined,
   b: RecordTree | undefined,
   out: Set<string>,
+  /** Also the nodes put back unchanged at another place in the scene's order. */
+  withOrder = false,
 ): void {
   a = trimToNodesRange(a)
   b = trimToNodesRange(b)
@@ -77,9 +85,10 @@ function diffNodeTrees(
     return
   }
   const [bLeft, bMid, bRight] = splitAt(b, a.key)
-  if (!bMid || bMid.value !== a.value) out.add(a.key.slice(NODES_PREFIX.length))
-  diffNodeTrees(a.left, bLeft, out)
-  diffNodeTrees(a.right, bRight, out)
+  if (!bMid || bMid.value !== a.value || (withOrder && bMid.order !== a.order))
+    out.add(a.key.slice(NODES_PREFIX.length))
+  diffNodeTrees(a.left, bLeft, out, withOrder)
+  diffNodeTrees(a.right, bRight, out, withOrder)
 }
 
 /** One plain dictionary per retained version, shared by document and store readers. */
@@ -131,23 +140,98 @@ function replaceValue(tree: RecordTree, key: string, value: unknown, order?: num
     ? { ...tree, left: replaceValue(tree.left!, key, value, order) }
     : { ...tree, right: replaceValue(tree.right!, key, value, order) }
 }
+function indexKey(id: string | null | undefined) {
+  return id == null ? '-' : `${id.length}#${id}`
+}
+const membership = new WeakMap<AnyNode, string[]>()
+function buckets(node: AnyNode) {
+  const cached = membership.get(node)
+  if (cached) return cached
+  const parent = indexKey(node.parentId ?? null)
+  const kind = indexKey(node.type)
+  const keys = [`parent:${parent}:`, `kind:${kind}:`, `kind-parent:${kind}:${parent}:`]
+  if (isNativeWall(node))
+    for (const cell of wallAdjacencyCells(node) ?? ['overflow'])
+      keys.push(`wallcell:${parent}:${cell}:`)
+  const refs =
+    node.type === 'element-type'
+      ? (node.parts ?? []).map((part) => part.typeId)
+      : isElementNode(node)
+        ? [
+            node.typeId,
+            node.hostedBy?.hostId,
+            node.partOf?.assemblyId,
+            node.supportedBy?.nodeId,
+            node.containedIn,
+          ]
+        : undefined
+  // Surface retirement needs the reverse links too, including objects on other storeys.
+  const ties = node as {
+    supportSlabId?: string
+    deckSlabId?: string
+    surfaceId?: string
+    surfaceBinding?: { target: string }
+  }
+  for (const ref of new Set([
+    ...(refs ?? []),
+    ties.supportSlabId,
+    ties.deckSlabId,
+    ties.surfaceId,
+    ties.surfaceBinding?.target,
+  ]))
+    if (ref && ref !== 'ground') keys.push(`dependent:${indexKey(ref)}:`)
+  if (Object.isFrozen(node)) membership.set(node, keys)
+  return keys
+}
+type NodeRow = [id: string, node: AnyNode, order: number]
+/** The rows of the version read last. The next one read copies them and replaces what differs. */
+type NodeRows = {
+  root?: RecordTree
+  rows?: readonly NodeRow[]
+  index?: Map<string, number>
+  /** What a whole-scene read fills, for the last record read whole: undo keeps versions, not these. */
+  full?: { of: object; ids: string[]; nodes: Map<string, unknown> }
+  /** The newest plain dictionaries. Older ones live as long as somebody holds them. */
+  plain: object[]
+}
+/** The version before an edit and the one after it are read side by side. */
+const PLAIN_VERSIONS_HELD = 2
 let nextRecordOrder = 0
 export class HistoryView {
   constructor(
     private readonly root?: RecordTree,
     private readonly onEnumerate?: () => void,
     private readonly base?: HistoryBase,
+    private readonly shared: NodeRows = { plain: [] },
   ) {}
   static fromSnapshot(snapshot: SceneSnapshot, onEnumerate?: () => void): HistoryView {
-    return new HistoryView(undefined, onEnumerate, { snapshot, entries: new Map() })
+    return finishSteps(HistoryView.loadSteps(snapshot, onEnumerate))
+  }
+  static *loadSteps(
+    snapshot: SceneSnapshot,
+    onEnumerate?: () => void,
+    rank?: Record<string, number>,
+  ): Generator<void, HistoryView> {
+    const base: HistoryBase = { snapshot, entries: new Map(), nodeOrder: new Map() }
+    const ids = Object.keys(snapshot.nodes)
+    for (const id of ids) {
+      yield
+      const node = snapshot.nodes[id as keyof typeof snapshot.nodes]!
+      const order = rank?.[id] ?? base.nodeOrder.size - ids.length
+      base.nodeOrder.set(id, order)
+      for (const key of buckets(node)) {
+        let list = base.entries.get(key)
+        if (!list) {
+          list = []
+          base.entries.set(key, list)
+        }
+        list.push({ key: key + id, value: node, priority: 0, order })
+      }
+    }
+    return new HistoryView(undefined, onEnumerate, base)
   }
   private baselineOrder(id: string): number | undefined {
-    if (!this.base) return undefined
-    if (!this.base.nodeOrder) {
-      const ids = Object.keys(this.base.snapshot.nodes)
-      this.base.nodeOrder = new Map(ids.map((id, index) => [id, index - ids.length]))
-    }
-    return this.base.nodeOrder.get(id)
+    return this.base?.nodeOrder.get(id)
   }
   private nodeOrder(id: string): number | undefined {
     const entry = this.entry(`nodes:${id}`)
@@ -192,33 +276,6 @@ export class HistoryView {
       const section = prefix === 'collections:' ? snapshot.collections : snapshot.materials
       for (const [id, value] of Object.entries(section)) push(`${prefix}${id}`, value)
     } else {
-      if (!this.base.indexed) {
-        for (const [id, node] of Object.entries(snapshot.nodes)) {
-          const parent = JSON.stringify(node.parentId ?? null)
-          const buckets = [
-            `parent:${parent}:`,
-            `kind:${JSON.stringify(node.type)}:`,
-            `kind-parent:${JSON.stringify(node.type)}:${parent}:`,
-          ]
-          if (node.type === 'wall')
-            for (const cell of wallAdjacencyCells(node) ?? ['overflow'])
-              buckets.push(`wallcell:${JSON.stringify(node.parentId)}:${cell}:`)
-          for (const bucket of buckets) {
-            let entries = this.base.entries.get(bucket)
-            if (!entries) {
-              entries = []
-              this.base.entries.set(bucket, entries)
-            }
-            entries.push({
-              key: `${bucket}${id}`,
-              value: node,
-              priority: 0,
-              order: this.baselineOrder(id)!,
-            })
-          }
-        }
-        this.base.indexed = true
-      }
       return this.base.entries.get(prefix) ?? []
     }
     this.base.entries.set(prefix, result)
@@ -252,30 +309,65 @@ export class HistoryView {
     }
     return result.filter((entry) => entry.value !== undefined).sort((a, b) => a.order - b.order)
   }
+  /** Every node in scene order, at the price of what changed since the version read before. */
+  private nodeRows(): readonly NodeRow[] {
+    const { shared } = this
+    if (!shared.rows)
+      shared.rows = this.entries(NODES_PREFIX).map((entry) => [
+        entry.key.slice(NODES_PREFIX.length),
+        entry.value as AnyNode,
+        entry.order,
+      ])
+    else if (shared.root !== this.root) {
+      const changed = new Set<string>()
+      diffNodeTrees(shared.root, this.root, changed, true)
+      shared.index ??= new Map(shared.rows.map(([id], at) => [id, at]))
+      let rows = [...shared.rows]
+      const moved: NodeRow[] = []
+      const gone = new Set<string>()
+      for (const id of changed) {
+        const at = shared.index.get(id)
+        const node = this.get(NODES_PREFIX + id) as AnyNode | undefined
+        const order = this.nodeOrder(id)!
+        if (node && at !== undefined && rows[at]![2] === order) rows[at] = [id, node, order]
+        else {
+          if (at !== undefined) gone.add(id)
+          if (node) moved.push([id, node, order])
+        }
+      }
+      if (gone.size) rows = rows.filter(([id]) => !gone.has(id))
+      if (moved.length) rows = rows.concat(moved).sort((a, b) => a[2] - b[2])
+      if (gone.size || moved.length) shared.index = undefined
+      shared.rows = rows
+    }
+    shared.root = this.root
+    return shared.rows
+  }
   private query(where: NodePredicate): AnyNode[] {
     const { type, parentId } = where
+    const kinds = Array.isArray(type) ? new Set<string>(type) : undefined
     const prefixes = type
       ? [...new Set(typeof type === 'string' ? [type] : type)].map((kind) =>
           parentId !== undefined
-            ? `kind-parent:${JSON.stringify(kind)}:${JSON.stringify(parentId)}:`
-            : `kind:${JSON.stringify(kind)}:`,
+            ? `kind-parent:${indexKey(kind)}:${indexKey(parentId)}:`
+            : `kind:${indexKey(kind)}:`,
         )
       : parentId !== undefined
-        ? [`parent:${JSON.stringify(parentId)}:`]
+        ? [`parent:${indexKey(parentId)}:`]
         : ['nodes:']
     if (!type && parentId === undefined) this.onEnumerate?.()
     return prefixes
       .flatMap((prefix) => this.entries(prefix))
       .sort((a, b) => a.order - b.order)
-      .map((entry) => entry.value as AnyNode)
-      .filter((node) => matchesNodePredicate(node, where))
+      .map((entry) => this.get(`nodes:${(entry.value as AnyNode).id}`) as AnyNode)
+      .filter((node) => matchesNodePredicate(node, where, kinds))
   }
-  set(key: string, value: unknown): HistoryView {
+  set(key: string, value: unknown, loadOrder?: number): HistoryView {
     let current = this.root
     while (current && current.key !== key)
       current = key < current.key ? current.left : current.right
     current ??= this.baseEntry(key)
-    const order = current?.value === undefined ? nextRecordOrder++ : current.order
+    const order = loadOrder ?? (current?.value === undefined ? nextRecordOrder++ : current.order)
     let root = this.root
     const writes = new Map<string, unknown>()
     const put = (entryKey: string, entryValue: unknown) => {
@@ -284,29 +376,18 @@ export class HistoryView {
     if (key.startsWith('nodes:')) {
       const old = current?.value as AnyNode | undefined
       const next = value as AnyNode | undefined
-      const wallKeys = (node: AnyNode) =>
-        node.type === 'wall'
-          ? (wallAdjacencyCells(node) ?? ['overflow']).map(
-              (cell) => `wallcell:${JSON.stringify(node.parentId)}:${cell}:${node.id}`,
-            )
-          : []
-      if (old) {
-        for (const key of wallKeys(old)) put(key, undefined)
-        put(`kind:${JSON.stringify(old.type)}:${old.id}`, undefined)
-        put(
-          `kind-parent:${JSON.stringify(old.type)}:${JSON.stringify(old.parentId ?? null)}:${old.id}`,
-          undefined,
-        )
-        put(`parent:${JSON.stringify(old.parentId ?? null)}:${old.id}`, undefined)
-      }
-      if (next) {
-        for (const key of wallKeys(next)) put(key, next)
-        put(`kind:${JSON.stringify(next.type)}:${next.id}`, next)
-        put(
-          `kind-parent:${JSON.stringify(next.type)}:${JSON.stringify(next.parentId ?? null)}:${next.id}`,
-          next,
-        )
-        put(`parent:${JSON.stringify(next.parentId ?? null)}:${next.id}`, next)
+      // Secondary indexes store membership. A geometry edit within the
+      // same buckets only replaces the primary record. Resolve its value
+      // from this version on read, never from a different history boundary.
+      const before = old ? buckets(old) : []
+      const after = next ? buckets(next) : []
+      if (before.length !== after.length || before.some((prefix, i) => prefix !== after[i])) {
+        const removed = new Set(before)
+        if (next)
+          for (const prefix of after) {
+            if (!removed.delete(prefix)) put(prefix + next.id, { id: next.id })
+          }
+        if (old) for (const prefix of removed) put(prefix + old.id, undefined)
       }
     }
     put(key, value)
@@ -333,7 +414,7 @@ export class HistoryView {
         )
       }
     }
-    return new HistoryView(root, this.onEnumerate, this.base)
+    return new HistoryView(root, this.onEnumerate, this.base, this.shared)
   }
   private entry(key: string): RecordTree | undefined {
     let tree = this.root
@@ -348,18 +429,41 @@ export class HistoryView {
   }
   record<T>(section: string): Record<string, T> {
     const prefix = `${section}:`
+    const cache = new Map<string, T>()
+    const { shared } = this
     const keys = () => {
-      if (section === 'nodes') this.onEnumerate?.()
-      return this.entries(prefix).map((tree) => tree.key.slice(prefix.length))
+      if (section !== 'nodes')
+        return this.entries(prefix).map((tree) => tree.key.slice(prefix.length))
+      if (shared.full?.of !== cache) {
+        this.onEnumerate?.()
+        const rows = this.nodeRows()
+        shared.full = {
+          of: cache,
+          ids: rows.map(([id]) => id),
+          nodes: new Map(rows.map(([id, node]) => [id, node])),
+        }
+      }
+      return shared.full.ids
+    }
+    const read = (key: string | symbol) => {
+      if (typeof key !== 'string') return undefined
+      if (shared.full?.of === cache) return shared.full.nodes.get(key) as T | undefined
+      const cached = cache.get(key)
+      if (cached !== undefined) return cached
+      const value = this.get(prefix + key) as T | undefined
+      if (value !== undefined) cache.set(key, value)
+      return value
     }
     return new Proxy({} as Record<string, T>, {
-      get: (_, key) => (typeof key === 'string' ? this.get(prefix + key) : undefined),
-      has: (_, key) => typeof key === 'string' && this.get(prefix + key) !== undefined,
+      get: (_, key) => read(key),
+      has: (_, key) => read(key) !== undefined,
       ownKeys: keys,
-      getOwnPropertyDescriptor: (_, key) =>
-        typeof key === 'string' && this.get(prefix + key) !== undefined
-          ? { configurable: true, enumerable: true, value: this.get(prefix + key), writable: false }
-          : undefined,
+      getOwnPropertyDescriptor: (_, key) => {
+        const value = read(key)
+        return value === undefined
+          ? undefined
+          : { configurable: true, enumerable: true, value, writable: false }
+      },
       set: () => {
         throw new Error('Document views are immutable')
       },
@@ -391,6 +495,9 @@ export class HistoryView {
       return changed
     }
     historyRoots.set(nodes, { root: this.root, base: this.base })
+    const dependents = (id: string) =>
+      this.entries(`dependent:${indexKey(id)}:`).map((entry) => (entry.value as AnyNode).id)
+    registerElementDependents(nodes, dependents)
     registerNodeDiff(nodes, diffAgainst)
     registerNodeQueries(
       nodes,
@@ -403,29 +510,30 @@ export class HistoryView {
       if (!cells) return this.query({ type: 'wall', parentId: wall.parentId }) as WallNode[]
       const found = new Map<string, WallNode>()
       for (const cell of [...cells, 'overflow'])
-        for (const entry of this.entries(`wallcell:${JSON.stringify(wall.parentId)}:${cell}:`)) {
-          const node = entry.value as WallNode
-          found.set(node.id, node)
+        for (const entry of this.entries(`wallcell:${indexKey(wall.parentId)}:${cell}:`)) {
+          const { id } = entry.value as WallNode
+          if (!found.has(id)) found.set(id, this.get(`nodes:${id}`) as WallNode)
         }
       return [...found.values()]
     })
-    let plain: Record<string, AnyNode> | undefined
+    let made: WeakRef<Record<string, AnyNode>> | undefined
     nodeRecords.set(nodes, () => {
+      let plain = made?.deref()
       if (!plain) {
         this.onEnumerate?.()
-        plain = Object.freeze(
-          Object.fromEntries(
-            this.entries('nodes:').map((entry) => [entry.key.slice(6), entry.value as AnyNode]),
-          ),
-        )
+        const all: Record<string, AnyNode> = Object.fromEntries(this.nodeRows())
+        plain = Object.freeze(all)
+        made = new WeakRef(plain)
+        this.shared.plain = [plain, ...this.shared.plain].slice(0, PLAIN_VERSIONS_HELD)
         historyRoots.set(plain, { root: this.root, base: this.base })
+        registerElementDependents(plain, dependents)
         registerNodeDiff(plain, diffAgainst)
         registerNodeQueries(
           plain,
           (where) =>
             where.type || where.parentId !== undefined
               ? this.query(where)
-              : Object.values(plain!).filter((node) => matchesNodePredicate(node, where)),
+              : Object.values(all).filter((node) => matchesNodePredicate(node, where)),
           (id) => this.nodeOrder(id),
           { immutable: true },
         )
@@ -440,6 +548,12 @@ export class HistoryView {
       get rootNodeIds() {
         return read('rootNodeIds', []) as SceneSnapshot['rootNodeIds']
       },
+      ...(read('familyVersions', undefined)
+        ? { familyVersions: read('familyVersions', undefined) as SceneSnapshot['familyVersions'] }
+        : {}),
+      ...(read('quarantine', undefined)
+        ? { quarantine: read('quarantine', undefined) as SceneSnapshot['quarantine'] }
+        : {}),
       installedPlugins: read('installedPlugins', []) as string[],
       hasExplicitPluginInstallState: read('hasExplicitPluginInstallState', false) as boolean,
     }

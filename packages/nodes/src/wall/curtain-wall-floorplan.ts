@@ -5,6 +5,7 @@ import {
   getWallCurveFrameAt,
   getWallCurveLength,
   getWallThickness,
+  hasNativeTrait,
   type WallNode,
 } from '@pascal-app/core'
 import { curtainOpeningProfile, curtainProfileSpan } from './curtain-opening-frame'
@@ -21,7 +22,7 @@ export function buildCurtainWallFloorplan(
   const config = getCurtainWallConfig(wall)
   const cutHeight = Math.min(1.2, height * 0.5)
   const openings = children
-    .filter((child) => child.type === 'door' || child.type === 'window')
+    .filter((child) => hasNativeTrait(child, 'wallCut'))
     .map((opening) => ({
       opening,
       profile: curtainOpeningProfile(opening, config.perimeterWidth),
@@ -32,7 +33,7 @@ export function buildCurtainWallFloorplan(
     height,
     getWallThickness(wall),
     config,
-    children.filter((child) => child.type === 'door' || child.type === 'window'),
+    children.filter((child) => hasNativeTrait(child, 'wallCut')),
   )
     .filter((piece) => piece.bottom <= cutHeight && piece.top > cutHeight)
     .flatMap((piece) => {

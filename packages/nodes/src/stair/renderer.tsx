@@ -8,7 +8,8 @@ import {
   resolveStairWalkingPaths,
   type StairNode,
   type StairSegmentNode,
-  useLiveNodeOverrides,
+  useDrawnOverrides,
+  useLiveNode,
   useRegistry,
   useScene,
 } from '@pascal-app/core'
@@ -38,14 +39,10 @@ export const StairRenderer = ({ node: rawNode }: { node: StairNode }) => {
   const ref = useRef<THREE.Group>(null!)
   // Merge any live drag override into the node so curved/spiral geometry
   // (built declaratively in JSX below) rebuilds on every drag tick. The
-  // resize arrows publish to `useLiveNodeOverrides` and only commit to
+  // resize arrows publish to `useDrawnOverrides` and only commit to
   // zustand on release — subscribing here turns those override writes
   // into the React re-renders that drive the visible mesh update.
-  const liveOverride = useLiveNodeOverrides((s) => s.overrides.get(rawNode.id))
-  const node = useMemo<StairNode>(
-    () => (liveOverride ? ({ ...rawNode, ...liveOverride } as StairNode) : rawNode),
-    [rawNode, liveOverride],
-  )
+  const node = useLiveNode(rawNode)
   const isSegmentBasedStair = node.stairType === 'straight'
 
   useRegistry(node.id, 'stair', ref)
@@ -185,7 +182,7 @@ function StairSurfaceTransition({
   materials: StairBodyMaterials
 }) {
   const rawSurface = useScene((state) => state.nodes[stair.destinationSurfaceId as AnyNodeId])
-  const surfaceOverride = useLiveNodeOverrides((state) =>
+  const surfaceOverride = useDrawnOverrides((state) =>
     state.overrides.get(stair.destinationSurfaceId as AnyNodeId),
   )
   const surface = useMemo(
@@ -194,13 +191,9 @@ function StairSurfaceTransition({
   )
   const flightId = stair.children[0]
   const flight = useScene((state) => (flightId ? state.nodes[flightId] : undefined))
-  const flightOverride = useLiveNodeOverrides((state) =>
+  const flightOverride = useDrawnOverrides((state) =>
     flightId ? state.overrides.get(flightId) : undefined,
   )
-  const length =
-    (flightOverride?.length as number | undefined) ??
-    (flight as StairSegmentNode | undefined)?.length ??
-    0
   const segment = flight as StairSegmentNode | undefined
   const geometry = useMemo(
     () =>
@@ -317,8 +310,6 @@ function StairRailings({
     </group>
   )
 }
-const STAIR_TREAD_MATERIAL_INDEX = 0
-const STAIR_SIDE_MATERIAL_INDEX = 1
 const STAIR_BODY_SLOT_USER_DATA = { slotIds: ['treads', 'body'] }
 const STAIR_BODY_SINGLE_SLOT_USER_DATA = { slotId: 'body' }
 

@@ -4,12 +4,17 @@ import {
   type DoorNode,
   type FloorplanGeometry,
   type FloorplanPoint,
+  floorplanLevelNodes,
   type GeometryContext,
   getWallArcData,
   getWallChordFrame,
   getWallLocalFaceZ,
   getWallMidpointHandlePoint,
+  hasNativeTrait,
   isCurvedWall,
+  isNativeColumn,
+  isNativeWall,
+  queryNodes,
   type WallNode,
   type WindowNode,
 } from '@pascal-app/core'
@@ -103,7 +108,24 @@ export function buildLevelWallConstructionDimensionPlan(
   walls: ReadonlyArray<WallNode>,
   nodes: Record<string, AnyNode>,
   standard: ConstructionDimensionDrawingStandard = DEFAULT_CONSTRUCTION_DIMENSION_STANDARD,
+  levelId?: string,
 ): WallConstructionDimensionPlan {
+  const candidates = levelId
+    ? floorplanLevelNodes(nodes, levelId)
+    : queryNodes(nodes, { type: ['door', 'window', 'column'] })
+  if (levelId) {
+    const members = new Set(candidates.map((node) => node.id))
+    walls = walls.filter((wall) => members.has(wall.id))
+  }
+  const openingsByWallId = new Map<string, OpeningNode[]>()
+  for (const node of candidates) {
+    if (!hasNativeTrait(node, 'wallCut') || node.visible === false) continue
+    const host = node.wallId ?? node.parentId
+    if (!host) continue
+    const openings = openingsByWallId.get(host) ?? []
+    openings.push(node)
+    openingsByWallId.set(host, openings)
+  }
   const dimensionsByWallId = new Map<string, PlannedConstructionDimension[]>()
   const wallNetworkById = buildWallNetworkIndex(walls)
   const interiorWallIds = new Set(
@@ -121,8 +143,8 @@ export function buildLevelWallConstructionDimensionPlan(
     if (isFacadeOccluded(wall, normal, network)) return []
     return [{ wall, normal, tangent: [cleanZero(normal[1]), cleanZero(-normal[0])] }]
   })
-  const columns = Object.values(nodes).filter(
-    (node): node is ColumnNode => node.type === 'column' && node.visible !== false,
+  const columns = candidates.filter(
+    (node): node is ColumnNode => isNativeColumn(node) && node.visible !== false,
   )
 
   const components = splitConnectedFacadeComponents(exteriorMembers)
@@ -170,7 +192,7 @@ export function buildLevelWallConstructionDimensionPlan(
             pending,
             run,
             walls,
-            nodes,
+            openingsByWallId,
             interiorWallIds,
             normal,
             tangent,
@@ -279,7 +301,7 @@ export function buildLevelWallConstructionDimensionPlan(
 
   for (const wall of walls) {
     if (isCurvedWall(wall)) continue
-    const openings = hostedOpeningsForWall(wall, nodes)
+    const openings = openingsByWallId.get(wall.id) ?? []
     const roomSideNormal = interiorWallIds.has(wall.id)
       ? undefined
       : enclosedRoomSideNormal(wall, walls)
@@ -559,7 +581,7 @@ export function buildWallConstructionDimensions(
   ]
 
   const openings = ctx.children
-    .filter((child): child is OpeningNode => child.type === 'door' || child.type === 'window')
+    .filter((child): child is OpeningNode => hasNativeTrait(child, 'wallCut'))
     .flatMap((opening) => {
       const halfWidth = Math.max(0, opening.width) / 2
       const start = clamp(opening.position[0] - halfWidth, 0, wallLength)
@@ -683,7 +705,7 @@ function resolveOutwardNormal(
 
   const walls = [
     wall,
-    ...ctx.siblings.filter((sibling): sibling is WallNode => sibling.type === 'wall'),
+    ...ctx.siblings.filter((sibling): sibling is WallNode => isNativeWall(sibling)),
   ]
   let sumX = 0
   let sumZ = 0
@@ -711,15 +733,6 @@ function exteriorNormal(wall: WallNode): FloorplanPoint | null {
 
 function isClassifiedInteriorWall(wall: WallNode): boolean {
   return wall.frontSide === 'interior' && wall.backSide === 'interior'
-}
-
-function hostedOpeningsForWall(wall: WallNode, nodes: Record<string, AnyNode>): OpeningNode[] {
-  return Object.values(nodes).filter(
-    (node): node is OpeningNode =>
-      (node.type === 'door' || node.type === 'window') &&
-      node.visible !== false &&
-      (node.wallId ?? node.parentId) === wall.id,
-  )
 }
 
 function shouldDimensionInteriorWall(
@@ -1025,7 +1038,7 @@ function appendFacadeRunDimensions(
   pending: PendingConstructionDimension[],
   members: readonly FacadeMember[],
   walls: ReadonlyArray<WallNode>,
-  nodes: Record<string, AnyNode>,
+  openingsByWallId: ReadonlyMap<string, OpeningNode[]>,
   interiorWallIds: ReadonlySet<string>,
   normal: FloorplanPoint,
   tangent: FloorplanPoint,
@@ -1049,10 +1062,7 @@ function appendFacadeRunDimensions(
     const dz = wall.end[1] - wall.start[1]
     const length = Math.hypot(dx, dz)
     if (length < MIN_SEGMENT_LENGTH) continue
-    for (const opening of Object.values(nodes)) {
-      if (opening.type !== 'door' && opening.type !== 'window') continue
-      if (opening.visible === false) continue
-      if ((opening.wallId ?? opening.parentId) !== wall.id) continue
+    for (const opening of openingsByWallId.get(wall.id) ?? []) {
       const along = clamp(opening.position[0], 0, length)
       const center: FloorplanPoint = [
         wall.start[0] + (dx / length) * along,

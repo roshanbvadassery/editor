@@ -1,14 +1,16 @@
 import {
   type AnyNodeId,
-  getEffectiveNode,
+  dirtyNodeIdsForKind,
+  getDrawnNode,
   getWallMountedItemZ,
   type ItemNode,
-  sceneRegistry,
+  isNativeWall,
   useScene,
 } from '@pascal-app/core'
 import { useFrame } from '@react-three/fiber'
 import { useEffect } from 'react'
-import type * as THREE from 'three'
+import { forEachDirtyMount } from '../../lib/dirty-mounts'
+import { liveFrameNodes } from '../../lib/element-group-transform'
 import { initializeObjectCutInvalidation } from './object-cut-invalidation'
 
 // ============================================================================
@@ -30,18 +32,16 @@ export const ItemSystem = () => {
   useFrame(() => {
     const dirtyNodes = useScene.getState().dirtyNodes
     if (dirtyNodes.size === 0) return
-    const nodes = useScene.document.view().nodes
+    const nodes = liveFrameNodes()
 
-    dirtyNodes.forEach((id) => {
+    forEachDirtyMount(dirtyNodeIdsForKind(dirtyNodes, 'item', nodes), (id, mesh) => {
       const node = nodes[id]
       if (node?.type !== 'item') return
 
       const item = node as ItemNode
-      const mesh = sceneRegistry.nodes.get(id) as THREE.Object3D
-      if (!mesh) return
 
       const host = item.parentId ? nodes[item.parentId as AnyNodeId] : undefined
-      const z = getWallMountedItemZ(item, host?.type === 'wall' ? getEffectiveNode(host) : host)
+      const z = getWallMountedItemZ(item, isNativeWall(host) ? getDrawnNode(host) : host)
       if (z !== null) mesh.position.z = z
 
       // Hold the mark until the model settles (loaded, terminally failed, or

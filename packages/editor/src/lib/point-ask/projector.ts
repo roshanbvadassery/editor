@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { Vector3, WebGPUCoordinateSystem } from 'three'
 import { getEditorFloorplanContext } from '../../components/editor/floorplan-context-bridge'
 import { getEditorThreeContext } from '../../components/editor/three-context-bridge'
 import useEditor from '../../store/use-editor'
@@ -77,7 +77,9 @@ export function projectWorldIn(
   scratch.set(point[0], point[1], point[2])
   three.camera.updateMatrixWorld()
   scratch.project(three.camera)
-  const ok = scratch.z > -1 && scratch.z < 1
+  const minZ =
+    three.camera.coordinateSystem === WebGPUCoordinateSystem || three.camera.reversedDepth ? 0 : -1
+  const ok = scratch.z > minZ && scratch.z < 1
   return {
     x: rect.left + (scratch.x * 0.5 + 0.5) * rect.width,
     y: rect.top + (-scratch.y * 0.5 + 0.5) * rect.height,
@@ -133,17 +135,6 @@ export function projectBoxIn(
     }
   }
   return { x0, y0, x1, y1 }
-}
-
-/** The screen box of a world box in the preferred (or specified) viewport. */
-export function projectBox(
-  box: {
-    min: readonly [number, number, number]
-    max: readonly [number, number, number]
-  },
-  viewport: PointViewport = preferredPointViewport() ?? '3d',
-): Rect | null {
-  return projectBoxIn(box, viewport)
 }
 
 /** The union of several screen boxes. */

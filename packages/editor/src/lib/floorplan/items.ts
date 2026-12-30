@@ -5,9 +5,10 @@ import {
   getWallBodyCenterOffset,
   getWallLocalFaceZ,
   type ItemNode,
+  isNativeWall,
   type LevelNode,
   rotatePlanVector,
-  useLiveTransforms,
+  useDrawnTransforms,
 } from '@pascal-app/core'
 import { getRotatedRectanglePolygon } from './geometry'
 import type { FloorplanItemEntry, FloorplanNodeTransform, LevelDescendantMap } from './types'
@@ -42,7 +43,7 @@ export function collectLevelDescendants(
   return descendants
 }
 
-export function getItemFloorplanTransform(
+function getItemFloorplanTransform(
   item: ItemNode,
   nodeById: LevelDescendantMap,
   cache: Map<string, FloorplanNodeTransform | null>,
@@ -60,7 +61,7 @@ export function getItemFloorplanTransform(
       : null
 
   if (itemMetadata?.isTransient === true) {
-    const live = useLiveTransforms.getState().get(item.id)
+    const live = useDrawnTransforms.getState().get(item.id)
     if (live) {
       result = {
         position: {
@@ -78,7 +79,7 @@ export function getItemFloorplanTransform(
   if (item.parentId) {
     const parentNode = nodeById.get(item.parentId as AnyNodeId)
 
-    if (parentNode?.type === 'wall') {
+    if (isNativeWall(parentNode)) {
       const wallRotation = -Math.atan2(
         parentNode.end[1] - parentNode.start[1],
         parentNode.end[0] - parentNode.start[0],

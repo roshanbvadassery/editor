@@ -8,6 +8,7 @@ import {
   nodeRegistry,
   type Point,
   roomDrawnFloor,
+  TUNING,
   useScene,
   useSceneNodeSelector,
 } from '@pascal-app/core'
@@ -45,6 +46,7 @@ import { useFloorplanRender } from '../editor-2d/floorplan-render-context'
 import { suppressBoxSelectForPointer } from '../tools/select/box-select-state'
 import { ActionMenuButton } from './action-menu-button'
 import { formatMeasurement } from './measurement-pill'
+import { PlanSaidLabel } from './said-label'
 
 /**
  * The selected room while its controls may show: select mode, nothing in
@@ -58,9 +60,6 @@ export function useRoomControls() {
   const sole = useViewer((s) => s.selection.selectedIds.length === 0)
   return enabled && idle && sole && !readOnly ? room : null
 }
-
-/** A room floor's step on the plan's Floor height stepper, m. */
-export const FLOOR_HEIGHT_STEP = 0.05
 
 function signed(text: string, value: number) {
   return `${value > 0.0005 ? '+' : value < -0.0005 ? '−' : ''}${text}`
@@ -78,8 +77,8 @@ export function RoomFloorHeightStepper({ zoneId }: { zoneId: string }) {
   // A drawn-slab floor's height is the slab's: the room has no height to step.
   if (roomDrawnFloor(nodes, zoneId)) return null
   const height = roomRelativeFloorHeight(nodes, zoneId)
-  const down = stepRoomFloorElevation(nodes, zoneId, -FLOOR_HEIGHT_STEP)
-  const up = stepRoomFloorElevation(nodes, zoneId, FLOOR_HEIGHT_STEP)
+  const down = stepRoomFloorElevation(nodes, zoneId, -TUNING.grid.roomHeight)
+  const up = stepRoomFloorElevation(nodes, zoneId, TUNING.grid.roomHeight)
   const step = (next: number | null) => (event: { stopPropagation: () => void }) => {
     event.stopPropagation()
     if (next !== null)
@@ -198,8 +197,7 @@ export function RoomHandles2D({ levelId }: { levelId: string | null }) {
         handle,
         levelId: room.key.levelId,
         zoneId: room.zoneId,
-        clientX: event.clientX,
-        clientY: event.clientY,
+        press: event,
       }),
     )
   const edge = (handle: MezzanineEdgeHandle) => (event: ReactPointerEvent<SVGPathElement>) =>
@@ -208,8 +206,7 @@ export function RoomHandles2D({ levelId }: { levelId: string | null }) {
         handle,
         levelId: room.key.levelId,
         zoneId: room.zoneId,
-        clientX: event.clientX,
-        clientY: event.clientY,
+        press: event,
       }),
     )
   return (
@@ -240,8 +237,18 @@ const READOUT_HEIGHT_PX = 24
 const READOUT_CHAR_PX = 6.6
 const READOUT_PAD_PX = 12
 
-/** A drag's readout pill on the plan, upright and screen-sized, at `at`. */
-function PlanReadout({ at, text, refused }: { at: Point; text: string; refused: boolean }) {
+/** A drag's readout on the plan, upright and screen-sized, at `at`: its measure, or what it says. */
+function PlanReadout({
+  at,
+  text,
+  message,
+  refused,
+}: {
+  at: Point
+  text: string
+  message?: string
+  refused: boolean
+}) {
   const context = useFloorplanRender()
   const upp = context?.unitsPerPixel ?? 0.01
   const width = text.length * READOUT_CHAR_PX + READOUT_PAD_PX * 2
@@ -251,24 +258,32 @@ function PlanReadout({ at, text, refused }: { at: Point; text: string; refused: 
       pointerEvents="none"
       transform={`translate(${at[0]} ${at[1]}) rotate(${-(context?.sceneRotationDeg ?? 0)}) scale(${upp})`}
     >
-      <rect
-        height={READOUT_HEIGHT_PX}
-        rx={READOUT_HEIGHT_PX / 2}
-        style={{ fill: 'var(--background)', fillOpacity: 0.92, stroke: 'var(--border)' }}
-        width={width}
-        x={-width / 2}
-        y={-READOUT_HEIGHT_PX - 14}
-      />
-      <text
-        dominantBaseline="central"
-        fontSize={12}
-        style={{ fill: refused ? '#ef4444' : 'var(--foreground)' }}
-        fontWeight={500}
-        textAnchor="middle"
-        y={-READOUT_HEIGHT_PX / 2 - 14}
-      >
-        {text}
-      </text>
+      {message ? (
+        <PlanSaidLabel refused={refused} y={-14}>
+          {message}
+        </PlanSaidLabel>
+      ) : (
+        <>
+          <rect
+            height={READOUT_HEIGHT_PX}
+            rx={READOUT_HEIGHT_PX / 2}
+            style={{ fill: 'var(--background)', fillOpacity: 0.92, stroke: 'var(--border)' }}
+            width={width}
+            x={-width / 2}
+            y={-READOUT_HEIGHT_PX - 14}
+          />
+          <text
+            dominantBaseline="central"
+            fontSize={12}
+            fontWeight={500}
+            style={{ fill: 'var(--foreground)' }}
+            textAnchor="middle"
+            y={-READOUT_HEIGHT_PX / 2 - 14}
+          >
+            {text}
+          </text>
+        </>
+      )}
     </g>
   )
 }
@@ -348,7 +363,6 @@ export function RoomHandleDragPreview2D({ levelId }: { levelId: string | null })
     return (
       <g data-room-drag-preview-2d pointerEvents="none">
         <PlanRoomDimensions dimensions={drag.dimensions} />
-        {drag.message && <PlanReadout at={drag.anchor} refused text={drag.message} />}
       </g>
     )
   const plan = drag as PlanDrag
@@ -356,9 +370,10 @@ export function RoomHandleDragPreview2D({ levelId }: { levelId: string | null })
     plan.anchor[0] + plan.outward[0] * plan.distance,
     plan.anchor[1] + plan.outward[1] * plan.distance,
   ]
-  const text =
-    plan.message ??
-    signed(formatMeasurement(Math.abs(plan.distance), unit, metricNotation), plan.distance)
+  const text = signed(
+    formatMeasurement(Math.abs(plan.distance), unit, metricNotation),
+    plan.distance,
+  )
   return (
     <g data-room-drag-preview-2d pointerEvents="none">
       {plan.kind === 'mezzanine-edge' && plan.outline.length >= 3 && (
@@ -372,14 +387,19 @@ export function RoomHandleDragPreview2D({ levelId }: { levelId: string | null })
         />
       )}
       <PlanRoomDimensions dimensions={plan.dimensions} />
-      <PlanReadout at={at} refused={!!plan.message} text={text} />
+      <PlanReadout
+        at={at}
+        message={plan.message}
+        refused={plan.kind === 'push' ? !!plan.refused : !!plan.message}
+        text={text}
+      />
     </g>
   )
 }
 
 function selectionDimensionsOf(node: AnyNode | undefined) {
   return node
-    ? getFloorplanNodeExtension(nodeRegistry.get(node.type))?.selectionDimensions
+    ? getFloorplanNodeExtension(nodeRegistry.forNode(node))?.selectionDimensions
     : undefined
 }
 

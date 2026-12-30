@@ -6,7 +6,6 @@ import {
   type RidgeVentNode,
   type RoofNode,
   type RoofSegmentNode,
-  useLiveNodeOverrides,
   useRegistry,
   useScene,
 } from '@pascal-app/core'
@@ -19,6 +18,7 @@ import {
   usePlainPartBuffer,
   usePlainSlotMaterials,
 } from '../shared/use-plain-geometry-render'
+import { useRoofSeat } from '../shared/use-roof-seat'
 import {
   buildPlainRidgeVentGeometry,
   ridgeVentMaterialSlots,
@@ -70,39 +70,19 @@ function ridgeVentSegmentGeometryKey(segment: RoofSegmentNode | undefined): stri
  */
 const RidgeVentRenderer = ({ node: storeNode }: { node: RidgeVentNode }) => {
   const ref = useRef<THREE.Group>(null!)
-  useRegistry(storeNode.id, 'ridge-vent', ref)
-  const handlers = useNodeEvents(storeNode, 'ridge-vent')
+  useRegistry(storeNode.id, 'roof-vent', ref)
+  const handlers = useNodeEvents(storeNode, 'roof-vent')
   const shading = useViewer((s) => s.shading)
   const textures = useViewer((s) => s.textures)
   const colorPreset: ColorPreset = useViewer((s) => s.colorPreset)
   const sceneTheme = useViewer((s) => s.sceneTheme)
 
-  const overrides = useLiveNodeOverrides(
-    (s) => s.get(storeNode.id as AnyNodeId) as Partial<RidgeVentNode> | undefined,
-  )
-  const node: RidgeVentNode = overrides
-    ? ({ ...storeNode, ...overrides } as RidgeVentNode)
-    : storeNode
+  const [node, segment] = useRoofSeat(storeNode)
   const nodePosition = node.position ?? [0, 0, 0]
 
-  const segmentStore = useScene((state) =>
-    node.roofSegmentId
-      ? (state.nodes[node.roofSegmentId as AnyNodeId] as RoofSegmentNode | undefined)
-      : undefined,
-  )
-  const segmentOverrides = useLiveNodeOverrides((s) =>
-    node.roofSegmentId
-      ? (s.get(node.roofSegmentId as AnyNodeId) as Partial<RoofSegmentNode> | undefined)
-      : undefined,
-  )
-  const segment: RoofSegmentNode | undefined = segmentStore
-    ? segmentOverrides
-      ? ({ ...segmentStore, ...segmentOverrides } as RoofSegmentNode)
-      : segmentStore
-    : undefined
   const parentRoof = useScene((state) =>
-    segmentStore?.parentId
-      ? (state.nodes[segmentStore.parentId as AnyNodeId] as RoofNode | undefined)
+    segment?.parentId
+      ? (state.nodes[segment.parentId as AnyNodeId] as RoofNode | undefined)
       : undefined,
   )
   const sceneMaterials = useScene((state) => state.materials)

@@ -1,7 +1,9 @@
 import {
+  type AnyNode,
   EXPLODED_GAP,
   getLevelElevations,
   type LevelNode,
+  queryNodes,
   sceneRegistry,
   useScene,
 } from '@pascal-app/core'
@@ -17,9 +19,23 @@ import {
   temporarilyShowShadowOnly,
 } from '../../lib/scene-visibility'
 import { applyShadowOnly, clearShadowOnly } from '../../lib/shadow-only'
+import type useViewer from '../../store/use-viewer'
 import { shadowOnlyLevels } from './shadow-only-levels'
 
 export { EXPLODED_GAP } from '@pascal-app/core'
+
+/** A tenth of a millimetre: nobody sees a floor travel it. */
+const LANDED = 1e-4
+
+/**
+ * One frame of a floor sliding to its height. The step is clamped so a slow frame lands instead
+ * of overshooting, and the floor lands once what is left cannot be seen: approaching for ever,
+ * every frame moves it by a hair and redraws the shadows of the whole project.
+ */
+export function slideLevelY(y: number, target: number, delta: number): number {
+  const next = y + (target - y) * Math.min(1, delta * 12)
+  return Math.abs(target - next) < LANDED ? target : next
+}
 
 const bakedBaseY = new WeakMap<Object3D, number>()
 
@@ -95,6 +111,52 @@ export function resolveLevelVisibility({
     (hideAbove && selectedIndex !== undefined && index > selectedIndex)
   const shadowOnly = hidden && selectedIndex !== undefined && index > selectedIndex
   return { visible: shadowOnly || !hidden, shadowOnly }
+}
+
+type LevelPresentation = Pick<
+  ReturnType<typeof useViewer.getState>,
+  'levelMode' | 'hideLevelsAboveSelection' | 'selection' | 'levelsRevealing'
+>
+
+function presentedVisibility(
+  level: LevelNode,
+  nodes: Record<string, AnyNode>,
+  state: LevelPresentation,
+) {
+  const selected = state.selection.levelId ? nodes[state.selection.levelId] : undefined
+  return resolveLevelVisibility({
+    levelMode: state.levelMode,
+    hideAbove: state.hideLevelsAboveSelection,
+    hasSelectedLevel: Boolean(state.selection.levelId),
+    isSelected: level.id === state.selection.levelId,
+    index: level.level,
+    selectedIndex: selected?.type === 'level' ? selected.level : undefined,
+    nodeVisible: level.visible !== false,
+    revealing: state.levelsRevealing.includes(level.id),
+  })
+}
+
+/** Whether what stands on a storey is seen, not only its shadow. */
+export function isLevelInView(
+  level: LevelNode,
+  nodes: Record<string, AnyNode>,
+  state: LevelPresentation,
+): boolean {
+  const { visible, shadowOnly } = presentedVisibility(level, nodes, state)
+  return visible && !shadowOnly
+}
+
+/** Reveal bookkeeping only invalidates consumers when a level's rendered visibility changes. */
+export function levelVisibilityKey(
+  nodes: Record<string, AnyNode>,
+  state: LevelPresentation,
+): string {
+  const levels: string[] = []
+  for (const level of queryNodes<LevelNode>(nodes, { type: 'level' })) {
+    const { visible, shadowOnly } = presentedVisibility(level, nodes, state)
+    if (visible) levels.push(`${level.id}:${shadowOnly ? 'shadow' : 'visible'}`)
+  }
+  return JSON.stringify(levels.sort())
 }
 
 /**

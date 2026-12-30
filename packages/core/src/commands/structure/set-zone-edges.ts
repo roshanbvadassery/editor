@@ -1,6 +1,11 @@
+import { wallJoinsFor } from '../../document/operation-graph'
 import { sampleWallPointsForRoomDetection } from '../../lib/room-graph'
-import { type AnyNodeId, SeparatorNode, type WallNode } from '../../schema'
+import { isRoomBoundary, roomBoundaryMode } from '../../registry/room-boundaries'
+import { type AnyNode, type AnyNodeId, SeparatorNode, type WallNode } from '../../schema'
+import { hasNativeTrait } from '../../schema/element-base-kinds'
+import { levelWalls } from '../../systems/wall/wall-authoring'
 import { getWallCurveLength } from '../../systems/wall/wall-curve'
+import { planWallJoinEdit } from '../../systems/wall/wall-join-edit'
 import { planWallDivision } from '../../systems/wall/wall-operations'
 import { planWallInsertion } from '../../systems/wall/wall-topology'
 import { type MezzanineEdgeInput, resizeMezzanine } from './resize-mezzanine'
@@ -67,23 +72,16 @@ export function setZoneEdges(
     )
       return conflict('invalid-span', [span.boundaryId], 'The span is not on this room boundary.')
     const boundary = scratch[span.boundaryId]
-    if (boundary?.type !== 'wall' && boundary?.type !== 'separator')
+    if (!isRoomBoundary(boundary))
       return conflict('stale-span', [span.boundaryId], 'Replan against the current boundary.')
-    if (boundary.type === edge.kind) continue
+    if (roomBoundaryMode(boundary) === (edge.kind === 'wall' ? 'body' : 'line')) continue
     const original = nodes[span.boundaryId]
-    if (original?.type !== 'wall' && original?.type !== 'separator')
-      throw Error('Missing boundary.')
-    const originalLength =
-      original.type === 'wall'
-        ? getWallCurveLength(original)
-        : Math.hypot(original.end[0] - original.start[0], original.end[1] - original.start[1])
-    const currentLength =
-      boundary.type === 'wall'
-        ? getWallCurveLength(boundary)
-        : Math.hypot(boundary.end[0] - boundary.start[0], boundary.end[1] - boundary.start[1])
+    if (!isRoomBoundary(original)) throw Error('Missing boundary.')
+    const originalLength = getWallCurveLength(original)
+    const currentLength = getWallCurveLength(boundary)
     const t0 = (span.t0 * originalLength) / currentLength,
       t1 = (span.t1 * originalLength) / currentLength
-    if (boundary.type === 'separator') {
+    if (edge.kind === 'wall') {
       const start = at(boundary.start, boundary.end, t0),
         end = at(boundary.start, boundary.end, t1)
       const inserted = planWallInsertion(scratch, {
@@ -159,24 +157,38 @@ export function setZoneEdges(
       for (const id of removedIds) delete scratch[id]
       scratch[boundary.id] = {
         ...boundary,
-        children: boundary.children.filter((id) => !removed.some((n) => n.id === id)),
-      }
-      let targetId = boundary.id
+        ...('children' in boundary && {
+          children: boundary.children.filter((id) => !removed.some((n) => n.id === id)),
+        }),
+      } as AnyNode
+      let targetId: string = boundary.id
       try {
         for (const t of [t1, t0])
           if (t > 1e-6 && t < 1 - 1e-6) {
-            const division = planWallDivision(scratch, boundary.id, t * length, () =>
-              input.mintId('wall'),
+            const division = planWallDivision(
+              scratch,
+              boundary.id as WallNode['id'],
+              t * length,
+              () => input.mintId('wall'),
             )
             scratch = applyToScratch(scratch, division.changes)
-            if (t === t0) targetId = division.changes.create[0]!.node.id as WallNode['id']
+            if (t === t0) targetId = division.changes.create[0]!.node.id
           }
       } catch (error) {
         return conflict('occupied-split', [boundary.id], String(error))
       }
       const target = scratch[targetId]
-      if (target?.type !== 'wall')
+      if (!isRoomBoundary(target))
         return conflict('invalid-span', [boundary.id], 'Could not isolate the wall span.')
+      const walls = levelWalls(scratch, target.parentId)
+      const { forward } = planWallJoinEdit(
+        wallJoinsFor(walls),
+        walls.filter((w) => w.id !== target.id),
+      )
+      for (const [id, links] of forward.links) {
+        const peer = scratch[id]
+        if (hasNativeTrait(peer, 'joins')) scratch[id] = { ...peer, links: [...links] }
+      }
       delete scratch[target.id]
       const points = sampleWallPointsForRoomDetection(target)
       for (let i = 1; i < points.length; i++) {

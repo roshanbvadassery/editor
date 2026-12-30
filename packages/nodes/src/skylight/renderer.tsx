@@ -7,9 +7,7 @@ import {
   type SkylightNode,
   type SkylightOpeningSide,
   useInteractive,
-  useLiveNodeOverrides,
   useRegistry,
-  useScene,
 } from '@pascal-app/core'
 import {
   type ColorPreset,
@@ -23,6 +21,7 @@ import {
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { surfaceQuatFromNormal } from '../shared/roof-surface'
+import { useRoofSeat } from '../shared/use-roof-seat'
 import { TrimClippedMesh, useSegmentTrimClippedGeometry } from '../shared/use-segment-trim-clip'
 import { buildFrameGeometry } from './frame-csg'
 import { buildLanternGlassGeometry, clamp01, paneSize } from './geometry'
@@ -678,17 +677,7 @@ const SkylightRenderer = ({ node: storeNode }: { node: SkylightNode }) => {
   const colorPreset: ColorPreset = useViewer((s) => s.colorPreset)
   const sceneTheme = useViewer((s) => s.sceneTheme)
 
-  const liveOverrides = useLiveNodeOverrides((state) => state.get(storeNode.id))
-  const node = useMemo(
-    () => (liveOverrides ? ({ ...storeNode, ...liveOverrides } as SkylightNode) : storeNode),
-    [storeNode, liveOverrides],
-  )
-
-  const segment = useScene((state) =>
-    node.roofSegmentId
-      ? (state.nodes[node.roofSegmentId as AnyNodeId] as RoofSegmentNode | undefined)
-      : undefined,
-  )
+  const [node, segment] = useRoofSeat(storeNode)
 
   const frameGeo = useMemo(() => {
     return buildFrameGeometry({
@@ -755,7 +744,7 @@ const SkylightRenderer = ({ node: storeNode }: { node: SkylightNode }) => {
   const surfaceFrame = useMemo(() => {
     if (!segment) return { point: new THREE.Vector3(), normal: new THREE.Vector3(0, 1, 0) }
     return getRoofOuterSurfaceFrameAtPoint(segment, node.position[0] ?? 0, node.position[2] ?? 0)
-  }, [segment, node.position[0], node.position[2], node.rotation, liveOverrides, storeNode.id])
+  }, [segment, node.position[0], node.position[2], node.rotation, storeNode.id])
 
   const surfaceQuat = useMemo(
     () => surfaceQuatFromNormal(surfaceFrame.normal, new THREE.Quaternion()),

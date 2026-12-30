@@ -1,5 +1,6 @@
 import type { BoundaryNode } from '../../lib/room-topology-index'
-import type { AnyNode, WallNode } from '../../schema'
+import type { AnyNode } from '../../schema'
+import { hasNativeTrait, isNativeWall } from '../../schema/element-base-kinds'
 import {
   getWallArcData,
   getWallCurveFrameAt,
@@ -9,7 +10,7 @@ import { at, boundaries, type Point, type StructureConflict, type StructureNodes
 import { wallAttachments, wallStation } from './zone-wall-merge'
 
 export function boundaryStation(wall: BoundaryNode, point: Point) {
-  const arc = wall.type === 'wall' ? getWallArcData(wall) : null
+  const arc = isNativeWall(wall) ? getWallArcData(wall) : null
   if (!arc) return wallStation(wall, point)
   let angle =
     (Math.atan2(point[1] - arc.center.y, point[0] - arc.center.x) - arc.startAngle) * arc.direction
@@ -18,14 +19,13 @@ export function boundaryStation(wall: BoundaryNode, point: Point) {
 }
 
 export function boundaryPoint(wall: BoundaryNode, t: number): Point {
-  if (wall.type === 'separator') return at(wall.start, wall.end, t)
   const { point } = getWallCurveFrameAt(wall, t)
   return [point.x, point.y]
 }
 
 function crossings(a: BoundaryNode, b: BoundaryNode): Point[] {
-  const aa = a.type === 'wall' ? getWallArcData(a) : null
-  const bb = b.type === 'wall' ? getWallArcData(b) : null
+  const aa = isNativeWall(a) ? getWallArcData(a) : null
+  const bb = isNativeWall(b) ? getWallArcData(b) : null
   let points: Point[] = []
   if (aa && bb) {
     const dx = bb.center.x - aa.center.x,
@@ -104,7 +104,7 @@ export function dropCrossingCuts(nodes: StructureNodes, moving: Set<string>, lev
 
 export function clearOpeningCuts(
   nodes: Record<string, AnyNode>,
-  wall: WallNode,
+  wall: BoundaryNode,
   cuts: number[],
   force: boolean,
 ): StructureConflict | undefined {
@@ -115,7 +115,7 @@ export function clearOpeningCuts(
       const point = boundaryPoint(wall, t)
       const tangent = getWallCurveFrameAt(wall, t).tangent
       const padding = boundaries(nodes, wall.parentId!).reduce((pad, other) => {
-        if (other.type !== 'wall' || other.id === wall.id) return pad
+        if (!isNativeWall(other) || other.id === wall.id) return pad
         const station = boundaryStation(other, point)
         if (station < -1e-6 || station > 1 + 1e-6) return pad
         const frame = getWallCurveFrameAt(other, station)
@@ -129,9 +129,7 @@ export function clearOpeningCuts(
       return [t * length - padding, t * length + padding] as Point
     })
     .sort((a, b) => a[0] - b[0])
-  const openings = wallAttachments(nodes, wall).filter(
-    (node) => node.type === 'door' || node.type === 'window',
-  )
+  const openings = wallAttachments(nodes, wall).filter((node) => hasNativeTrait(node, 'wallCut'))
   const occupied = openings.filter((node) =>
     stations.some(
       ([lo, hi]) =>
