@@ -67,6 +67,7 @@ export function ItemsPanel({
         leadingTile={leadingTile}
         onSearchChange={onSearchChange}
         searchResults={searchResults}
+        showSourceFilter={showSourceFilter}
       />
     )
   }

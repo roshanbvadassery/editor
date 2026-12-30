@@ -56,6 +56,7 @@ export function FunctionTreePanel({
   searchResults,
   leadingTile,
   emptyState,
+  showSourceFilter = true,
 }: {
   functionTree: FunctionTreeNode[]
   items?: AssetInput[]
@@ -63,13 +64,17 @@ export function FunctionTreePanel({
   searchResults?: AssetInput[] | null
   leadingTile?: React.ReactNode
   emptyState?: React.ReactNode
+  /** Library / Community / Mine switch; off for a host with a single catalogue. */
+  showSourceFilter?: boolean
 }) {
   const i18n = usePascalI18n()
   const [activeRootSlug, setActiveRootSlug] = useState<string | null>(
     functionTree[0]?.slug ?? null,
   )
   const [activeChildSlug, setActiveChildSlug] = useState<string | null>(null)
-  const [activeSource, setActiveSource] = useState<AssetInput['source'] | null>('library')
+  const [activeSource, setActiveSource] = useState<AssetInput['source'] | null>(
+    showSourceFilter ? 'library' : null,
+  )
   const [search, setSearch] = useState('')
 
   const isServerSearch = onSearchChange !== undefined
@@ -174,7 +179,7 @@ export function FunctionTreePanel({
       <div className="flex shrink-0 flex-col gap-2 border-border/70 border-b p-2">
         <div className="flex items-center gap-1.5">
           <input
-            className="w-1/2 min-w-0 shrink-0 rounded-lg bg-muted px-2.5 py-1.5 text-xs placeholder:text-muted-foreground focus:outline-none"
+            className={cn(showSourceFilter ? 'w-1/2' : 'w-full', 'min-w-0 shrink-0 rounded-lg bg-muted px-2.5 py-1.5 text-xs placeholder:text-muted-foreground focus:outline-none')}
             onChange={(e) => {
               setSearch(e.target.value)
               onSearchChange?.(e.target.value)
@@ -183,7 +188,7 @@ export function FunctionTreePanel({
             type="text"
             value={search}
           />
-          <div className="flex w-1/2 min-w-0 shrink-0 rounded-lg bg-muted p-0.5">
+          {showSourceFilter && <div className="flex w-1/2 min-w-0 shrink-0 rounded-lg bg-muted p-0.5">
             {SOURCE_CHIPS.map((chip) => {
               const isActive = activeSource === chip.id
               return (
@@ -202,7 +207,7 @@ export function FunctionTreePanel({
                 </button>
               )
             })}
-          </div>
+          </div>}
         </div>
 
         {/* Child nodes of the active root as a secondary chip row */}
