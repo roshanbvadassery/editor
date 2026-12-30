@@ -50,8 +50,8 @@ export default function DocsChatCard(props: DocsChatCardProps) {
         ? (res.audit as { scorePct: number }).scorePct
         : null
 
-  const borderColor = isError ? 'rgba(248,113,113,0.42)' : 'rgba(56,189,248,0.32)'
-  const headerColor = isError ? '#f87171' : '#38bdf8'
+  const borderColor = isError ? 'rgba(248,113,113,0.42)' : 'rgba(255,255,255,0.32)'
+  const headerColor = isError ? '#f87171' : '#ffc27a'
 
   const handleOpenViewer = (): void => {
     if (actions?.openView) {
@@ -109,8 +109,8 @@ export default function DocsChatCard(props: DocsChatCardProps) {
             marginTop: 2,
             padding: '5px 10px',
             borderRadius: 6,
-            border: '1px solid rgba(56,189,248,0.45)',
-            background: 'rgba(14,165,233,0.18)',
+            border: '1px solid rgba(255,255,255,0.45)',
+            background: 'rgba(255,255,255,0.18)',
             color: 'inherit',
             cursor: 'pointer',
             fontSize: 11,

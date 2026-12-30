@@ -4358,10 +4358,16 @@ export function FloorplanPanel({
       latestNavigationSyncPoseRef.current = pose
 
       if (!isFloorplanOpenRef.current) {
-        const nextDeg = floorplanRotationFromCameraAzimuth(
-          pose.azimuth,
-          latestFloorplanUserRotationDegRef.current,
-        )
+        // Zopu: a plan opens square to the building (the nearest quarter turn of the camera's
+        // heading), as drawings are read, not at the 3D view's corner angle. Split view still
+        // follows the camera live (below).
+        const nextDeg =
+          Math.round(
+            floorplanRotationFromCameraAzimuth(
+              pose.azimuth,
+              latestFloorplanUserRotationDegRef.current,
+            ) / 90,
+          ) * 90
         if (pose.source === '3d') {
           // Panel hidden — drive the compass needle imperatively without
           // triggering React state (setViewport) that would re-render the

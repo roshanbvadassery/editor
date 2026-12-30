@@ -90,8 +90,8 @@ const inputStyle = {
 const btnStyle = {
   padding: '6px 9px',
   borderRadius: 6,
-  border: '1px solid rgba(56,189,248,0.4)',
-  background: 'rgba(14,165,233,0.14)',
+  border: '1px solid rgba(255,255,255,0.4)',
+  background: 'rgba(255,255,255,0.14)',
   color: 'inherit',
   cursor: 'pointer',
   fontSize: 11,
@@ -337,7 +337,7 @@ export default function DocsHostPanel() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 10, fontSize: 12 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <strong style={{ fontSize: 13 }}>Arch Docs & Blueprints</strong>
+        <strong style={{ fontSize: 13 }}>Drawings</strong>
         <span
           style={{
             fontSize: 10,
@@ -346,7 +346,7 @@ export default function DocsHostPanel() {
             background: compiled.audit.passed ? 'rgba(34,197,94,0.2)' : 'rgba(245,158,11,0.25)',
           }}
         >
-          {compiled.audit.scorePct}% Ready
+          {compiled.audit.scorePct}% checked
         </span>
       </div>
 
@@ -356,8 +356,8 @@ export default function DocsHostPanel() {
           onClick={() => setPanelMode('docs')}
           style={{
             ...btnStyle,
-            background: panelMode === 'docs' ? 'rgba(14,165,233,0.3)' : 'rgba(255,255,255,0.06)',
-            borderColor: panelMode === 'docs' ? 'rgba(56,189,248,0.65)' : 'rgba(255,255,255,0.14)',
+            background: panelMode === 'docs' ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.06)',
+            borderColor: panelMode === 'docs' ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.14)',
           }}
         >
           Sheets & Export
@@ -367,8 +367,8 @@ export default function DocsHostPanel() {
           onClick={() => setPanelMode('blueprints')}
           style={{
             ...btnStyle,
-            background: panelMode === 'blueprints' ? 'rgba(14,165,233,0.3)' : 'rgba(255,255,255,0.06)',
-            borderColor: panelMode === 'blueprints' ? 'rgba(56,189,248,0.65)' : 'rgba(255,255,255,0.14)',
+            background: panelMode === 'blueprints' ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.06)',
+            borderColor: panelMode === 'blueprints' ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.14)',
           }}
         >
           Blueprints Ingest
@@ -384,7 +384,7 @@ export default function DocsHostPanel() {
             onClick={() => openEditorView(DOCS_SHEETS_VIEW_ID)}
             style={{
               ...btnStyle,
-              background: 'rgba(14,165,233,0.28)',
+              background: 'rgba(255,255,255,0.28)',
               padding: '8px 10px',
               fontSize: 12,
             }}
@@ -538,7 +538,7 @@ export default function DocsHostPanel() {
       </div>
 
       {statusMsg && (
-        <div style={{ fontSize: 11, opacity: 0.85, padding: '4px 6px', borderRadius: 5, background: 'rgba(14,165,233,0.12)' }}>
+        <div style={{ fontSize: 11, opacity: 0.85, padding: '4px 6px', borderRadius: 5, background: 'rgba(255,255,255,0.12)' }}>
           {statusMsg}
         </div>
       )}

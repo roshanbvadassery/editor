@@ -1549,7 +1549,13 @@ const ContentSection = memo(function ContentSection() {
       })
     }),
   )
-  const [expanded, setExpanded] = useState(true)
+  // Zopu: a level with rooms leads with its rooms; the element list (often a hundred-plus
+  // slabs, walls and fixtures from a BIM model) starts folded.
+  const levelHasRooms = useSceneNodeSelector((nodes) => {
+    const lvl = selectedLevelId ? (nodes[selectedLevelId] as LevelNode | undefined) : undefined
+    return !!lvl?.children.some((id) => nodes[id]?.type === 'zone')
+  })
+  const [expanded, setExpanded] = useState(!levelHasRooms)
 
   if (!level) {
     return (

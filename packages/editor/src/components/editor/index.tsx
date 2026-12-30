@@ -270,6 +270,11 @@ export interface EditorProps {
    * having its own. Defaults to a Plugins heading of its own.
    */
   pluginsMenuSection?: string
+  /**
+   * Show the Plugins entry (the plugin directory) in the side menu and the phone tab bar
+   * (default true). Off for a host whose plugins ship with it.
+   */
+  pluginsEntry?: boolean
   viewerToolbarLeft?: ReactNode
   viewerToolbarRight?: ReactNode
   /**
@@ -1500,6 +1505,7 @@ function EditorContent({
   columnTabId,
   sideMenuFooter,
   pluginsMenuSection,
+  pluginsEntry = true,
   viewerToolbarLeft,
   viewerToolbarRight,
   stageOverlay,
@@ -1618,7 +1624,14 @@ function EditorContent({
   // hook order is stable across the v1 / v2 layout branches below; the v1
   // AppSidebar path merges its own copy internally, the v2 path merges these
   // into its tab bar.
-  const hostRailPanels = useHostPanels()
+  const allHostRailPanels = useHostPanels()
+  const hostRailPanels = useMemo(
+    () =>
+      pluginsEntry
+        ? allHostRailPanels
+        : allHostRailPanels.filter((p) => p.id !== PLUGINS_MANAGER_PANEL_ID),
+    [allHostRailPanels, pluginsEntry],
+  )
 
   useEffect(() => {
     const teardown = initializeEditorRuntime()

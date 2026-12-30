@@ -485,7 +485,7 @@ export default function BlueprintsHostPanel() {
       )}
 
       {status && (
-        <div style={{ padding: 8, borderRadius: 6, background: 'rgba(56,189,248,0.12)', fontSize: 11 }}>
+        <div style={{ padding: 8, borderRadius: 6, background: 'rgba(255,255,255,0.12)', fontSize: 11 }}>
           {status}
         </div>
       )}

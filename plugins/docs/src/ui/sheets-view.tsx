@@ -152,7 +152,7 @@ export default function DocsSheetsView() {
           borderRight: '1px solid rgba(148,163,184,0.2)',
           display: 'flex',
           flexDirection: 'column',
-          background: '#0f172a',
+          background: '#08080a',
         }}
       >
         <div style={{ padding: '12px 12px 8px', borderBottom: '1px solid rgba(148,163,184,0.16)' }}>
@@ -168,7 +168,7 @@ export default function DocsSheetsView() {
                 flex: 1,
                 padding: '4px 6px',
                 borderRadius: 5,
-                background: '#1e293b',
+                background: '#131317',
                 color: '#f1f5f9',
                 border: '1px solid rgba(148,163,184,0.28)',
                 fontSize: 11,
@@ -184,7 +184,7 @@ export default function DocsSheetsView() {
                 flex: 1,
                 padding: '4px 6px',
                 borderRadius: 5,
-                background: '#1e293b',
+                background: '#131317',
                 color: '#f1f5f9',
                 border: '1px solid rgba(148,163,184,0.28)',
                 fontSize: 11,
@@ -205,7 +205,7 @@ export default function DocsSheetsView() {
               marginTop: 6,
               padding: '4px 6px',
               borderRadius: 5,
-              background: '#1e293b',
+              background: '#131317',
               color: '#f1f5f9',
               border: '1px solid rgba(148,163,184,0.28)',
               fontSize: 11,
@@ -235,15 +235,15 @@ export default function DocsSheetsView() {
                   gap: 2,
                   padding: '7px 8px',
                   borderRadius: 6,
-                  border: isSel ? '1px solid #38bdf8' : '1px solid rgba(148,163,184,0.14)',
-                  background: isSel ? 'rgba(56,189,248,0.18)' : 'rgba(30,41,59,0.55)',
+                  border: isSel ? '1px solid #ffc27a' : '1px solid rgba(148,163,184,0.14)',
+                  background: isSel ? 'rgba(255,255,255,0.18)' : 'rgba(30,41,59,0.55)',
                   color: '#f1f5f9',
                   cursor: 'pointer',
                   textAlign: 'left',
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontWeight: 700, fontFamily: 'monospace', color: '#38bdf8' }}>
+                  <span style={{ fontWeight: 700, fontFamily: 'monospace', color: '#ffc27a' }}>
                     {s.sheetId}
                   </span>
                   <span style={{ fontSize: 10, opacity: 0.7, fontFamily: 'monospace' }}>
@@ -275,7 +275,7 @@ export default function DocsSheetsView() {
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: '#38bdf8',
+                    color: '#ffc27a',
                     cursor: 'pointer',
                     fontSize: 10,
                     padding: 0,
@@ -300,7 +300,7 @@ export default function DocsSheetsView() {
                       fontFamily: 'monospace',
                       cursor: 'pointer',
                       border: '1px solid rgba(148,163,184,0.28)',
-                      background: isOff ? 'transparent' : 'rgba(56,189,248,0.18)',
+                      background: isOff ? 'transparent' : 'rgba(255,255,255,0.18)',
                       color: isOff ? '#64748b' : '#e2e8f0',
                       textDecoration: isOff ? 'line-through' : 'none',
                     }}
@@ -323,7 +323,7 @@ export default function DocsSheetsView() {
               flex: 1,
               padding: '4px 6px',
               borderRadius: 5,
-              background: '#1e293b',
+              background: '#131317',
               color: '#f1f5f9',
               border: '1px solid rgba(148,163,184,0.25)',
               fontSize: 11,
@@ -335,8 +335,8 @@ export default function DocsSheetsView() {
             style={{
               padding: '4px 8px',
               borderRadius: 5,
-              border: '1px solid rgba(56,189,248,0.45)',
-              background: 'rgba(14,165,233,0.2)',
+              border: '1px solid rgba(255,255,255,0.45)',
+              background: 'rgba(255,255,255,0.2)',
               color: '#f1f5f9',
               cursor: 'pointer',
               fontSize: 11,
@@ -358,13 +358,13 @@ export default function DocsSheetsView() {
             justifyContent: 'space-between',
             padding: '8px 14px',
             borderBottom: '1px solid rgba(148,163,184,0.2)',
-            background: '#0f172a',
+            background: '#08080a',
             gap: 8,
             flexWrap: 'wrap',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontWeight: 700, fontFamily: 'monospace', color: '#38bdf8', fontSize: 14 }}>
+            <span style={{ fontWeight: 700, fontFamily: 'monospace', color: '#ffc27a', fontSize: 14 }}>
               {activeSheet?.sheetId ?? '---'}
             </span>
             <span style={{ fontWeight: 600 }}>{activeSheet?.title ?? 'No Sheets'}</span>
@@ -377,21 +377,21 @@ export default function DocsSheetsView() {
             <button
               type="button"
               onClick={() => setZoom(zoom - 0.2)}
-              style={{ padding: '4px 8px', borderRadius: 5, background: '#1e293b', color: '#f1f5f9', border: '1px solid rgba(148,163,184,0.3)', cursor: 'pointer' }}
+              style={{ padding: '4px 8px', borderRadius: 5, background: '#131317', color: '#f1f5f9', border: '1px solid rgba(148,163,184,0.3)', cursor: 'pointer' }}
             >
               -
             </button>
             <button
               type="button"
               onClick={resetView}
-              style={{ padding: '4px 8px', borderRadius: 5, background: '#1e293b', color: '#f1f5f9', border: '1px solid rgba(148,163,184,0.3)', cursor: 'pointer', fontFamily: 'monospace' }}
+              style={{ padding: '4px 8px', borderRadius: 5, background: '#131317', color: '#f1f5f9', border: '1px solid rgba(148,163,184,0.3)', cursor: 'pointer', fontFamily: 'monospace' }}
             >
               {Math.round(zoom * 100)}%
             </button>
             <button
               type="button"
               onClick={() => setZoom(zoom + 0.2)}
-              style={{ padding: '4px 8px', borderRadius: 5, background: '#1e293b', color: '#f1f5f9', border: '1px solid rgba(148,163,184,0.3)', cursor: 'pointer' }}
+              style={{ padding: '4px 8px', borderRadius: 5, background: '#131317', color: '#f1f5f9', border: '1px solid rgba(148,163,184,0.3)', cursor: 'pointer' }}
             >
               +
             </button>
@@ -402,7 +402,7 @@ export default function DocsSheetsView() {
               style={{
                 padding: '4px 7px',
                 borderRadius: 5,
-                background: '#1e293b',
+                background: '#131317',
                 color: '#f1f5f9',
                 border: '1px solid rgba(148,163,184,0.3)',
                 fontSize: 11,
@@ -419,7 +419,7 @@ export default function DocsSheetsView() {
                 padding: '4px 9px',
                 borderRadius: 5,
                 border: '1px solid rgba(251,191,36,0.45)',
-                background: showAudit ? 'rgba(251,191,36,0.22)' : '#1e293b',
+                background: showAudit ? 'rgba(251,191,36,0.22)' : '#131317',
                 color: '#fde68a',
                 cursor: 'pointer',
                 fontSize: 11,
@@ -454,8 +454,8 @@ export default function DocsSheetsView() {
               style={{
                 padding: '4px 10px',
                 borderRadius: 5,
-                border: '1px solid rgba(56,189,248,0.55)',
-                background: 'rgba(14,165,233,0.28)',
+                border: '1px solid rgba(255,255,255,0.55)',
+                background: 'rgba(255,255,255,0.28)',
                 color: '#f8fafc',
                 cursor: compiled.sheets.length === 0 ? 'not-allowed' : 'pointer',
                 opacity: compiled.sheets.length === 0 ? 0.5 : 1,
@@ -482,7 +482,7 @@ export default function DocsSheetsView() {
                       setErrorMsg(err instanceof Error ? err.message : String(err))
                     }
                   }}
-                  style={{ padding: '4px 8px', borderRadius: 5, background: '#1e293b', color: '#f1f5f9', border: '1px solid rgba(148,163,184,0.3)', cursor: 'pointer', fontSize: 11 }}
+                  style={{ padding: '4px 8px', borderRadius: 5, background: '#131317', color: '#f1f5f9', border: '1px solid rgba(148,163,184,0.3)', cursor: 'pointer', fontSize: 11 }}
                 >
                   SVG
                 </button>
@@ -500,7 +500,7 @@ export default function DocsSheetsView() {
                       setErrorMsg(err instanceof Error ? err.message : String(err))
                     }
                   }}
-                  style={{ padding: '4px 8px', borderRadius: 5, background: '#1e293b', color: '#f1f5f9', border: '1px solid rgba(148,163,184,0.3)', cursor: 'pointer', fontSize: 11 }}
+                  style={{ padding: '4px 8px', borderRadius: 5, background: '#131317', color: '#f1f5f9', border: '1px solid rgba(148,163,184,0.3)', cursor: 'pointer', fontSize: 11 }}
                 >
                   DXF
                 </button>
@@ -518,7 +518,7 @@ export default function DocsSheetsView() {
                       setErrorMsg(err instanceof Error ? err.message : String(err))
                     }
                   }}
-                  style={{ padding: '4px 8px', borderRadius: 5, background: '#1e293b', color: '#f1f5f9', border: '1px solid rgba(148,163,184,0.3)', cursor: 'pointer', fontSize: 11 }}
+                  style={{ padding: '4px 8px', borderRadius: 5, background: '#131317', color: '#f1f5f9', border: '1px solid rgba(148,163,184,0.3)', cursor: 'pointer', fontSize: 11 }}
                 >
                   CSV
                 </button>
@@ -538,7 +538,7 @@ export default function DocsSheetsView() {
                       setErrorMsg(err instanceof Error ? err.message : String(err))
                     }
                   }}
-                  style={{ padding: '4px 8px', borderRadius: 5, background: '#1e293b', color: '#38bdf8', border: '1px solid rgba(56,189,248,0.45)', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}
+                  style={{ padding: '4px 8px', borderRadius: 5, background: '#131317', color: '#ffc27a', border: '1px solid rgba(255,255,255,0.45)', cursor: 'pointer', fontSize: 11, fontWeight: 600 }}
                 >
                   IFC4
                 </button>
@@ -567,7 +567,7 @@ export default function DocsSheetsView() {
           <div
             style={{
               padding: '8px 14px',
-              background: '#1e293b',
+              background: '#131317',
               borderBottom: '1px solid rgba(148,163,184,0.2)',
               maxHeight: 145,
               overflowY: 'auto',
@@ -587,7 +587,7 @@ export default function DocsSheetsView() {
                   <span
                     style={{
                       fontWeight: 700,
-                      color: f.severity === 'error' ? '#f87171' : f.severity === 'warning' ? '#fbbf24' : '#38bdf8',
+                      color: f.severity === 'error' ? '#f87171' : f.severity === 'warning' ? '#fbbf24' : '#ffc27a',
                     }}
                   >
                     [{f.severity.toUpperCase()} {f.code}]

@@ -67,8 +67,8 @@ export default function DocsInspectorCard(props: { nodeId?: string; node?: { id:
         style={{
           padding: '6px 10px',
           borderRadius: 6,
-          border: '1px solid rgba(56,189,248,0.45)',
-          background: 'rgba(14,165,233,0.16)',
+          border: '1px solid rgba(255,255,255,0.45)',
+          background: 'rgba(255,255,255,0.16)',
           color: 'inherit',
           cursor: 'pointer',
           fontWeight: 600,
