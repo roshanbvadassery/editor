@@ -11,7 +11,7 @@
 import { type AnyNode, runAsSingleSceneHistoryStep } from '@pascal-app/core'
 import { useScene, useViewer } from '@pascal-app/editor'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { docsAgentOperations } from '../agent-operations'
+import { docsOperations } from '../agent-operations'
 import { compileDocumentSet } from '../docs/composer'
 import { exportSheetDxf } from '../docs/export-dxf'
 import { exportSceneToIfc4 } from '../docs/export-ifc'
@@ -90,7 +90,7 @@ export default function DocsSheetsView() {
     if (!desc) return
     const lvlId = activeLevelOf(nodes, selectedLevelId)
     try {
-      const op = docsAgentOperations.docs_add_revision(
+      const op = docsOperations.docs_add_revision(
         nodes as never,
         { description: desc },
         { activeLevelId: lvlId } as never,

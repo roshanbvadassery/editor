@@ -90,7 +90,12 @@ export type DocsOpChanges = {
   delete?: string[]
 }
 
-export const docsAgentOperations = {
+/**
+ * The operations with their exact input and outcome types, for this package's own UI.
+ * @internal (stripped from the .d.ts: with the merged core's node types the inferred type is
+ * too large to serialise, TS7056; consumers get {@link docsAgentOperations} as AgentOperations)
+ */
+export const docsOperations = {
   docs_init_sheet_set: (
     nodes: SceneNodes,
     input: {
@@ -839,4 +844,5 @@ export const docsAgentOperations = {
   ...blueprintsAgentOperations,
 } satisfies AgentOperations
 
+export const docsAgentOperations: AgentOperations = docsOperations
 export default docsAgentOperations

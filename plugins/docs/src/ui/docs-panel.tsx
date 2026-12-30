@@ -8,7 +8,7 @@
 import { type AnyNode, runAsSingleSceneHistoryStep } from '@pascal-app/core'
 import { openEditorView, useScene, useViewer } from '@pascal-app/editor'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { docsAgentOperations } from '../agent-operations'
+import { docsOperations } from '../agent-operations'
 import { compileDocumentSet } from '../docs/composer'
 import { exportSheetDxf } from '../docs/export-dxf'
 import { exportSceneToIfc4 } from '../docs/export-ifc'
@@ -187,7 +187,7 @@ export default function DocsHostPanel() {
       return
     }
     try {
-      const op = docsAgentOperations.docs_init_sheet_set(
+      const op = docsOperations.docs_init_sheet_set(
         nodes as never,
         {
           levelId: lvlId,
@@ -220,7 +220,7 @@ export default function DocsHostPanel() {
       const b = compiled.model.overallBounds
       const cx = (b.minX + b.maxX) / 2
       const cz = (b.minZ + b.maxZ) / 2
-      const op = docsAgentOperations.docs_place_callout_note(
+      const op = docsOperations.docs_place_callout_note(
         nodes as never,
         {
           levelId: lvlId,
@@ -314,7 +314,7 @@ export default function DocsHostPanel() {
       const text = await file.text()
       // Read live scene nodes after async file read to avoid stale-closure ID collisions
       const latestNodes = useScene.getState().nodes
-      const op = docsAgentOperations.docs_import_ifc(
+      const op = docsOperations.docs_import_ifc(
         latestNodes as never,
         {
           ifcContent: text,

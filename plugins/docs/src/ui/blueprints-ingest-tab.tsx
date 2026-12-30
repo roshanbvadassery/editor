@@ -12,7 +12,7 @@ import { type AnyNode, runAsSingleSceneHistoryStep } from '@pascal-app/core'
 import type { SceneNodes } from '@pascal-app/core/agent-operations'
 import { openEditorView, useScene, useViewer } from '@pascal-app/editor'
 import { type ChangeEvent, useEffect, useRef, useState } from 'react'
-import { docsAgentOperations } from '../agent-operations'
+import { docsOperations } from '../agent-operations'
 import { BlueprintSpecZodSchema } from '../agent-tools'
 import {
   type BlueprintSpec,
@@ -190,7 +190,7 @@ export default function BlueprintsHostPanel() {
         setStatus(`Audit blocked compile (${audit.errorCount} errors): ${audit.findings[0]?.message ?? ''}`)
         return
       }
-      const res = await docsAgentOperations.blueprint_compile_scene(
+      const res = await docsOperations.blueprint_compile_scene(
         nodes as unknown as SceneNodes,
         { spec: parsed.spec, replaceExistingGeometry: replaceExisting },
         { activeLevelId } as never,
@@ -222,7 +222,7 @@ export default function BlueprintsHostPanel() {
         return
       }
       const spec = parsedSpec.data as BlueprintSpec
-      const res = await docsAgentOperations.blueprint_compile_scene(
+      const res = await docsOperations.blueprint_compile_scene(
         nodes as unknown as SceneNodes,
         { spec, replaceExistingGeometry: replaceExisting },
         { activeLevelId } as never,
@@ -259,7 +259,7 @@ export default function BlueprintsHostPanel() {
         activeLevelId && (nodes as Record<string, { type?: string }>)[activeLevelId]?.type === 'level'
           ? activeLevelId
           : undefined
-      const res = await docsAgentOperations.blueprint_place_underlay(
+      const res = await docsOperations.blueprint_place_underlay(
         nodes as unknown as SceneNodes,
         {
           levelId: validExplicitLevelId,
