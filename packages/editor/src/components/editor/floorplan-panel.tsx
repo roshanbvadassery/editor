@@ -1246,6 +1246,13 @@ function floorplanRotationFromCameraAzimuth(azimuth: number, reference: number) 
   )
 }
 
+/** Zopu: a plan reads square to the building (nearest quarter turn), except in split view. */
+function squareUnlessSplit(rotationDeg: number) {
+  return visibleScene(useEditor.getState()) === 'split'
+    ? rotationDeg
+    : Math.round(rotationDeg / 90) * 90
+}
+
 function cameraAzimuthFromFloorplanRotation(rotationDeg: number) {
   return degreesToRadians(rotationDeg + FLOORPLAN_VIEW_ROTATION_DEG)
 }
@@ -4039,9 +4046,9 @@ export function FloorplanPanel({
         svg.style.willChange = 'transform'
       }
 
-      const nextUserRotationDeg = floorplanRotationFromCameraAzimuth(
-        pose.azimuth,
-        presentationState.latestUserRotationDeg,
+      // Zopu: square to the building unless 2D sits beside 3D (split view follows the camera)
+      const nextUserRotationDeg = squareUnlessSplit(
+        floorplanRotationFromCameraAzimuth(pose.azimuth, presentationState.latestUserRotationDeg),
       )
       const localCenter = worldToFloorplanLocalPoint(
         pose.target[0],
@@ -5082,9 +5089,11 @@ export function FloorplanPanel({
     const horizDist = Math.hypot(dx, dz)
     const userRotationDeg =
       horizDist > 1e-4
-        ? floorplanRotationFromCameraAzimuth(
-            Math.atan2(dx, dz),
-            latestFloorplanUserRotationDegRef.current,
+        ? squareUnlessSplit(
+            floorplanRotationFromCameraAzimuth(
+              Math.atan2(dx, dz),
+              latestFloorplanUserRotationDegRef.current,
+            ),
           )
         : latestFloorplanUserRotationDegRef.current
     const currentViewport = latestViewportRef.current ?? latestFittedViewportRef.current
