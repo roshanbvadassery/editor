@@ -34,8 +34,12 @@ const base = `https://github.com/${REPO}/releases/download/${tag}`
 
 // fork packages, in build order; the name in the release is the folder name
 const PASCAL = ['core', 'geometry-script', 'ifc-converter', 'viewer', 'nodes', 'editor', 'mcp']
-// third-party packages this fork patches (package.json patchedDependencies)
-const PATCHED = { three: '0.187.0', 'three-bvh-csg': '0.0.18' }
+// third-party packages this fork patches, at the versions package.json patches (patchedDependencies)
+const PATCHED = Object.fromEntries(
+  Object.keys(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).patchedDependencies ?? {})
+    .map((k) => [k.slice(0, k.lastIndexOf('@')), k.slice(k.lastIndexOf('@') + 1)])
+    .filter(([name]) => name === 'three' || name === 'three-bvh-csg'),
+)
 
 // Each repo builds on the bun its package.json pins (editor and lingo pin different ones), whatever
 // bun is installed: a mismatched bun is fetched with npx and put first on PATH for that repo's
